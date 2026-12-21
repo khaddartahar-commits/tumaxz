@@ -12,7 +12,6 @@ Marking id:view_tree_lifecycle_owner:2131034194 reachable: referenced from /home
 Marking id:hide_in_inspector_tag:2131034160 reachable: referenced from /home/runner/work/tumaxz/tumaxz/app/build/intermediates/dex/release/minifyReleaseWithR8/classes.dex
 Marking id:inspection_slot_table_set:2131034164 reachable: referenced from /home/runner/work/tumaxz/tumaxz/app/build/intermediates/dex/release/minifyReleaseWithR8/classes.dex
 Marking id:view_tree_view_model_store_owner:2131034197 reachable: referenced from /home/runner/work/tumaxz/tumaxz/app/build/intermediates/dex/release/minifyReleaseWithR8/classes.dex
-Marking string:default_popup_window_title:2131230731 reachable: referenced from /home/runner/work/tumaxz/tumaxz/app/build/intermediates/dex/release/minifyReleaseWithR8/classes.dex
 Marking id:accessibility_custom_action_0:2131034113 reachable: referenced from /home/runner/work/tumaxz/tumaxz/app/build/intermediates/dex/release/minifyReleaseWithR8/classes.dex
 Marking id:accessibility_custom_action_1:2131034114 reachable: referenced from /home/runner/work/tumaxz/tumaxz/app/build/intermediates/dex/release/minifyReleaseWithR8/classes.dex
 Marking id:accessibility_custom_action_2:2131034125 reachable: referenced from /home/runner/work/tumaxz/tumaxz/app/build/intermediates/dex/release/minifyReleaseWithR8/classes.dex
@@ -62,6 +61,7 @@ Marking id:tag_state_description:2131034185 reachable: referenced from /home/run
 Marking id:tag_accessibility_clickable_spans:2131034178 reachable: referenced from /home/runner/work/tumaxz/tumaxz/app/build/intermediates/dex/release/minifyReleaseWithR8/classes.dex
 Marking id:accessibility_action_clickable_span:2131034112 reachable: referenced from /home/runner/work/tumaxz/tumaxz/app/build/intermediates/dex/release/minifyReleaseWithR8/classes.dex
 Marking id:tag_accessibility_actions:2131034177 reachable: referenced from /home/runner/work/tumaxz/tumaxz/app/build/intermediates/dex/release/minifyReleaseWithR8/classes.dex
+Marking string:default_popup_window_title:2131230731 reachable: referenced from /home/runner/work/tumaxz/tumaxz/app/build/intermediates/dex/release/minifyReleaseWithR8/classes.dex
 @attr/alpha : reachable=false
 @attr/font : reachable=false
 @attr/fontProviderAuthority : reachable=false
