@@ -1,1 +1,2 @@
 -keep class com.tumax.term.** { *; }
+-dontwarn okhttp3.**

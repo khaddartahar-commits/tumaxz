@@ -1,13 +1,20 @@
 package com.tumax.term
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
+import androidx.core.content.FileProvider
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import java.io.BufferedReader
 import java.io.File
 import java.io.InputStreamReader
 import java.net.InetAddress
 import java.net.NetworkInterface
 import java.util.Collections
+import java.util.concurrent.TimeUnit
 
 data class CmdResult(
     val lines: List<String>,
@@ -20,13 +27,24 @@ class ShellSession(private val context: Context) {
         if (!exists()) mkdirs()
         File(this, "scripts").mkdirs()
         File(this, "bin").mkdirs()
+        File(this, "downloads").mkdirs()
     }
+
+    private val binDir: File get() = File(File(context.filesDir, "tumax_home"), "bin").apply { mkdirs() }
+    private val downloadsDir: File get() = File(File(context.filesDir, "tumax_home"), "downloads").apply { mkdirs() }
+
+    private val httpClient = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .followRedirects(true)
+        .followSslRedirects(true)
+        .build()
 
     private val envVars: MutableMap<String, String> = mutableMapOf(
         "HOME" to currentDir.absolutePath,
         "TERM" to "tumax-256color",
         "SHELL" to "/system/bin/sh",
-        "PATH" to "${File(currentDir, "bin").absolutePath}:/system/bin:/system/xbin",
+        "PATH" to "${binDir.absolutePath}:/system/bin:/system/xbin",
         "USER" to "tumax_user"
     )
 
@@ -75,14 +93,21 @@ class ShellSession(private val context: Context) {
 
         return when (cmd) {
             "cls", "clear" -> CmdResult(emptyList(), clearScreen = true)
-            "ver" -> CmdResult(listOf("Microsoft Windows [Version 10.0.19045.5011] - tumax Shell 1.0"))
+            "ver" -> CmdResult(listOf("Microsoft Windows [Version 10.0.19045.5011] - tumax Shell 1.2"))
             "help", "/?" -> CmdResult(
                 listOf(
                     "CMD Commands : dir, cd, type, echo, mkdir, del, copy, move, ver, set, ipconfig, ping, tasklist, systeminfo, cls",
-                    "Shell/Scripts: sh <cmd>, bash <script.sh>, run <file>, ps, env, whoami, uname, pwd, find <name>",
-                    "Chaining    : cmd1 && cmd2   |   Cancel: Ctrl+C button"
+                    "Launch/Apps  : open <app|package|url|file|wifi>, start <target>, apps [filter]",
+                    "Web & Tools  : curl <url> [-o file], wget <url> [file], download <url> [file], install-tool <url> <name>, tools",
+                    "Shell/Scripts: sh <cmd>, bash <script.sh>, run <file>, ps, env, whoami, uname, pwd, find <name>"
                 )
             )
+            "apps" -> listInstalledApps(args.joinToString(" "))
+            "open", "start" -> handleOpen(args.joinToString(" "))
+            "curl", "fetch" -> handleCurl(args)
+            "wget", "download" -> handleDownload(args, toBin = false)
+            "install-tool" -> handleDownload(args, toBin = true)
+            "tools" -> handleListTools()
             "cd", "chdir" -> handleCd(args.joinToString(" "))
             "pwd" -> CmdResult(listOf(currentDir.absolutePath))
             "dir", "ls" -> handleDir(args.firstOrNull())
@@ -103,7 +128,9 @@ class ShellSession(private val context: Context) {
                     "OS Name:           Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
                     "Security Patch:    ${Build.VERSION.SECURITY_PATCH}",
                     "System Type:       ${Build.SUPPORTED_ABIS.joinToString(", ")}",
-                    "Work Directory:    ${currentDir.absolutePath}"
+                    "Work Directory:    ${currentDir.absolutePath}",
+                    "Downloads Dir:     ${downloadsDir.absolutePath}",
+                    "Tools (bin) Dir:   ${binDir.absolutePath}"
                 )
             )
             "ipconfig" -> CmdResult(collectIpConfig())
@@ -116,19 +143,245 @@ class ShellSession(private val context: Context) {
             }
             "run" -> {
                 val target = args.firstOrNull() ?: return CmdResult(listOf("Usage: run <script.sh>"), isError = true)
-                val file = resolveFile(target)
-                if (!file.exists()) CmdResult(listOf("File not found: ${file.name}"), isError = true)
+                val file = resolveAnyFile(target)
+                if (!file.exists()) CmdResult(listOf("File not found: $target"), isError = true)
                 else runNative("sh '${file.absolutePath}'")
             }
             else -> {
-                val localScript = resolveFile(parts[0])
-                if (localScript.exists() && localScript.isFile && (localScript.name.endsWith(".sh") || localScript.name.endsWith(".cmd"))) {
+                val localScript = resolveAnyFile(parts[0])
+                if (localScript.exists() && localScript.isFile) {
                     val tail = args.joinToString(" ") { "'$it'" }
                     runNative("sh '${localScript.absolutePath}' $tail")
                 } else {
                     runNative(input)
                 }
             }
+        }
+    }
+
+    private fun normalizeUrl(raw: String): String {
+        val t = raw.trim()
+        return if (t.startsWith("http://") || t.startsWith("https://")) t else "https://$t"
+    }
+
+    private fun handleCurl(args: List<String>): CmdResult {
+        if (args.isEmpty()) return CmdResult(listOf("Usage: curl <url> [-o filename]"), isError = true)
+        val url = normalizeUrl(args[0])
+        val outIdx = args.indexOf("-o")
+        val outName = if (outIdx != -1 && outIdx + 1 < args.size) args[outIdx + 1] else null
+
+        return try {
+            val req = Request.Builder()
+                .url(url)
+                .header("User-Agent", "tumax/1.2.0")
+                .build()
+            httpClient.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) {
+                    return CmdResult(listOf("HTTP ${resp.code} ${resp.message} -> $url"), isError = true)
+                }
+                val bodyBytes = resp.body?.bytes() ?: ByteArray(0)
+                if (outName != null) {
+                    val target = resolveFile(outName)
+                    target.parentFile?.mkdirs()
+                    target.writeBytes(bodyBytes)
+                    CmdResult(listOf("Saved ${bodyBytes.size} bytes to ${target.absolutePath}"))
+                } else {
+                    val text = bodyBytes.toString(Charsets.UTF_8)
+                    val lines = text.lines().take(200)
+                    CmdResult(lines + if (text.lines().size > 200) listOf("... (truncated)") else emptyList())
+                }
+            }
+        } catch (e: Exception) {
+            CmdResult(listOf("curl failed: ${e.message}"), isError = true)
+        }
+    }
+
+    private fun handleDownload(args: List<String>, toBin: Boolean): CmdResult {
+        if (args.isEmpty()) {
+            val usage = if (toBin) "Usage: install-tool <url> <tool_name>" else "Usage: wget <url> [filename]"
+            return CmdResult(listOf(usage), isError = true)
+        }
+        val url = normalizeUrl(args[0])
+        val guessedName = url.substringBefore("?").substringAfterLast('/').ifBlank {
+            if (toBin) "tool.sh" else "download.bin"
+        }
+        val fileName = args.getOrNull(1)?.ifBlank { guessedName } ?: guessedName
+        val targetDir = if (toBin) binDir else downloadsDir
+        val targetFile = File(targetDir, fileName)
+
+        return try {
+            val req = Request.Builder()
+                .url(url)
+                .header("User-Agent", "tumax/1.2.0")
+                .build()
+            httpClient.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) {
+                    return CmdResult(listOf("Download failed: HTTP ${resp.code} ${resp.message}"), isError = true)
+                }
+                val body = resp.body ?: return CmdResult(listOf("Empty response body"), isError = true)
+                targetFile.outputStream().use { out ->
+                    body.byteStream().copyTo(out)
+                }
+                if (toBin) {
+                    targetFile.setExecutable(true)
+                    CmdResult(
+                        listOf(
+                            "Installed tool: ${targetFile.name} (${targetFile.length()} bytes)",
+                            "Path: ${targetFile.absolutePath}",
+                            "Run it with: ${targetFile.name} or run ${targetFile.name}"
+                        )
+                    )
+                } else {
+                    CmdResult(
+                        listOf(
+                            "Downloaded: ${targetFile.name} (${targetFile.length()} bytes)",
+                            "Path: ${targetFile.absolutePath}",
+                            "Open it with: open ${targetFile.name}"
+                        )
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            CmdResult(listOf("Download error: ${e.message}"), isError = true)
+        }
+    }
+
+    private fun handleListTools(): CmdResult {
+        val tools = binDir.listFiles()?.sortedBy { it.name.lowercase() }.orEmpty()
+        val dls = downloadsDir.listFiles()?.sortedBy { it.name.lowercase() }.orEmpty()
+        val out = mutableListOf<String>()
+        out.add("=== Installed Tools (bin/) ===")
+        if (tools.isEmpty()) out.add("  (none) -> use: install-tool <url> <name>")
+        else tools.forEach { out.add("  ${it.name} (${it.length()} bytes)") }
+        out.add("=== Downloads (downloads/) ===")
+        if (dls.isEmpty()) out.add("  (none) -> use: wget <url>")
+        else dls.forEach { out.add("  ${it.name} (${it.length()} bytes)") }
+        return CmdResult(out)
+    }
+
+    private fun listInstalledApps(filter: String): CmdResult {
+        val pm = context.packageManager
+        val mainIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val activities = pm.queryIntentActivities(mainIntent, 0)
+        val entries = activities
+            .map { ri -> "${ri.loadLabel(pm)}  [${ri.activityInfo.packageName}]" }
+            .distinct()
+            .filter { filter.isBlank() || it.contains(filter, ignoreCase = true) }
+            .sortedBy { it.lowercase() }
+
+        return if (entries.isEmpty()) {
+            CmdResult(listOf("No launchable apps found matching '$filter'."))
+        } else {
+            CmdResult(entries.take(250))
+        }
+    }
+
+    private fun handleOpen(target: String): CmdResult {
+        val raw = target.trim()
+        if (raw.isEmpty()) {
+            return CmdResult(listOf("Usage: open <app | package | url | file | settings>"), isError = true)
+        }
+        val lower = raw.lowercase()
+
+        val settingsMap = mapOf(
+            "settings" to Settings.ACTION_SETTINGS,
+            "wifi" to Settings.ACTION_WIFI_SETTINGS,
+            "bluetooth" to Settings.ACTION_BLUETOOTH_SETTINGS,
+            "developer" to Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS,
+            "apps-settings" to Settings.ACTION_APPLICATION_SETTINGS,
+            "battery" to Settings.ACTION_BATTERY_SAVER_SETTINGS,
+            "display" to Settings.ACTION_DISPLAY_SETTINGS,
+            "security" to Settings.ACTION_SECURITY_SETTINGS
+        )
+        settingsMap[lower]?.let { action ->
+            return startIntent(Intent(action), "Opened settings: $lower")
+        }
+
+        if (raw.contains("://") || lower.startsWith("mailto:") || lower.startsWith("tel:")) {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(raw))
+            return startIntent(intent, "Opened URI: $raw")
+        }
+
+        val localFile = resolveAnyFile(raw)
+        if (localFile.exists() && localFile.isFile) {
+            return openLocalFile(localFile)
+        }
+
+        val aliases = mapOf(
+            "facebook" to "com.facebook.katana",
+            "fb" to "com.facebook.katana",
+            "fb-lite" to "com.facebook.lite",
+            "messenger" to "com.facebook.orca",
+            "instagram" to "com.instagram.android",
+            "whatsapp" to "com.whatsapp",
+            "telegram" to "org.telegram.messenger",
+            "youtube" to "com.google.android.youtube",
+            "tiktok" to "com.zhiliaoapp.musically",
+            "chrome" to "com.android.chrome",
+            "files" to "com.android.documentsui"
+        )
+        val pkgCandidate = aliases[lower] ?: raw
+
+        val pm = context.packageManager
+        pm.getLaunchIntentForPackage(pkgCandidate)?.let { launchIntent ->
+            return startIntent(launchIntent, "Launched package: $pkgCandidate")
+        }
+
+        val mainIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val match = pm.queryIntentActivities(mainIntent, 0).firstOrNull { ri ->
+            val label = ri.loadLabel(pm).toString()
+            val pkg = ri.activityInfo.packageName
+            label.equals(raw, ignoreCase = true) ||
+                label.contains(raw, ignoreCase = true) ||
+                pkg.equals(raw, ignoreCase = true) ||
+                pkg.contains(raw, ignoreCase = true)
+        }
+        if (match != null) {
+            val pkg = match.activityInfo.packageName
+            val launch = pm.getLaunchIntentForPackage(pkg)
+                ?: Intent(Intent.ACTION_MAIN).setClassName(pkg, match.activityInfo.name)
+            return startIntent(launch, "Launched: ${match.loadLabel(pm)} ($pkg)")
+        }
+
+        if (raw.contains(".") && !raw.contains("/")) {
+            val urlIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://$raw"))
+            return startIntent(urlIntent, "Opened web: https://$raw")
+        }
+
+        return CmdResult(listOf("Target not found: $raw (use 'apps' or 'tools')"), isError = true)
+    }
+
+    private fun openLocalFile(file: File): CmdResult {
+        return try {
+            val authority = "${context.packageName}.fileprovider"
+            val uri = FileProvider.getUriForFile(context, authority, file)
+            val ext = file.extension.lowercase()
+            val mime = when (ext) {
+                "txt", "log", "sh", "cmd", "json", "py" -> "text/plain"
+                "pdf" -> "application/pdf"
+                "jpg", "jpeg" -> "image/jpeg"
+                "png" -> "image/png"
+                "mp4" -> "video/mp4"
+                "apk" -> "application/vnd.android.package-archive"
+                else -> "*/*"
+            }
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, mime)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startIntent(intent, "Opened file: ${file.name}")
+        } catch (e: Exception) {
+            CmdResult(listOf("Failed to open file ${file.name}: ${e.message}"), isError = true)
+        }
+    }
+
+    private fun startIntent(intent: Intent, successMsg: String): CmdResult {
+        return try {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+            CmdResult(listOf(successMsg))
+        } catch (e: Exception) {
+            CmdResult(listOf("Intent failed: ${e.message}"), isError = true)
         }
     }
 
@@ -183,15 +436,14 @@ class ShellSession(private val context: Context) {
 
     private fun handleType(name: String?): CmdResult {
         if (name.isNullOrBlank()) return CmdResult(listOf("The syntax of the command is incorrect."), isError = true)
-        val f = resolveFile(name)
+        val f = resolveAnyFile(name)
         if (!f.exists() || f.isDirectory) return CmdResult(listOf("The system cannot find the file specified."), isError = true)
-        val text = f.readText()
-        return CmdResult(text.lines().take(300))
+        return CmdResult(f.readText().lines().take(300))
     }
 
     private fun handleCopy(args: List<String>): CmdResult {
         if (args.size < 2) return CmdResult(listOf("Usage: copy <src> <dst>"), isError = true)
-        val src = resolveFile(args[0])
+        val src = resolveAnyFile(args[0])
         val dst = resolveFile(args[1])
         if (!src.exists()) return CmdResult(listOf("File not found: ${args[0]}"), isError = true)
         val destFile = if (dst.isDirectory) File(dst, src.name) else dst
@@ -201,7 +453,7 @@ class ShellSession(private val context: Context) {
 
     private fun handleMove(args: List<String>): CmdResult {
         if (args.size < 2) return CmdResult(listOf("Usage: move <src> <dst>"), isError = true)
-        val src = resolveFile(args[0])
+        val src = resolveAnyFile(args[0])
         val dst = resolveFile(args[1])
         if (!src.exists()) return CmdResult(listOf("File not found: ${args[0]}"), isError = true)
         val destFile = if (dst.isDirectory) File(dst, src.name) else dst
@@ -321,6 +573,16 @@ class ShellSession(private val context: Context) {
         val normalized = path.replace('\\', '/')
         val f = File(normalized)
         return if (f.isAbsolute) f else File(currentDir, normalized)
+    }
+
+    private fun resolveAnyFile(path: String): File {
+        val direct = resolveFile(path)
+        if (direct.exists()) return direct
+        val inBin = File(binDir, path)
+        if (inBin.exists()) return inBin
+        val inDownloads = File(downloadsDir, path)
+        if (inDownloads.exists()) return inDownloads
+        return direct
     }
 
     private fun expandEnv(text: String): String {

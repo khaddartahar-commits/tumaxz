@@ -2,6 +2,7 @@ com.tumax.term:styleable/GradientColorItem = 0x7f0a0005
 com.tumax.term:styleable/GradientColor = 0x7f0a0004
 com.tumax.term:styleable/FontFamilyFont = 0x7f0a0003
 com.tumax.term:styleable/Capability = 0x7f0a0000
+com.tumax.term:xml/file_paths = 0x7f0b0000
 com.tumax.term:style/Widget.Compat.NotificationActionContainer = 0x7f090008
 com.tumax.term:style/TextAppearance.Compat.Notification.Title = 0x7f090007
 com.tumax.term:style/TextAppearance.Compat.Notification.Time = 0x7f090006

@@ -62,9 +62,9 @@ fun TumaxTerminalApp() {
 
     val lines = remember {
         mutableStateListOf(
-            TermLine("tumax [Version 1.0.1] - Standalone CMD & Shell Terminal"),
-            TermLine("Type 'help' for CMD & Shell commands. Workspace: ${session.currentDir.absolutePath}"),
-            TermLine("======================================================================")
+            TermLine("tumax [Version 1.2.0] - Standalone CMD, Launcher & Tool Downloader"),
+            TermLine("Commands: help | apps | open <url/app/file> | wget <url> | curl <url> | tools"),
+            TermLine("==========================================================================")
         )
     }
 
@@ -120,22 +120,11 @@ fun TumaxTerminalApp() {
                     session.cancelRunning()
                     lines.add(TermLine("^C", isError = true))
                 }
-                KeyBtn("PREV", Color(0xFF2B2B2B)) {
-                    if (history.isNotEmpty()) {
-                        historyIndex = (historyIndex - 1).coerceAtLeast(0)
-                        input = history[historyIndex]
-                    }
-                }
-                KeyBtn("NEXT", Color(0xFF2B2B2B)) {
-                    if (history.isNotEmpty()) {
-                        historyIndex = (historyIndex + 1).coerceAtMost(history.size - 1)
-                        input = history[historyIndex]
-                    }
-                }
+                KeyBtn("apps", Color(0xFF2B2B2B)) { submit("apps") }
+                KeyBtn("tools", Color(0xFF2B2B2B)) { submit("tools") }
+                KeyBtn("wifi", Color(0xFF2B2B2B)) { submit("open wifi") }
                 KeyBtn("dir", Color(0xFF2B2B2B)) { submit("dir") }
                 KeyBtn("ipconfig", Color(0xFF2B2B2B)) { submit("ipconfig") }
-                KeyBtn("systeminfo", Color(0xFF2B2B2B)) { submit("systeminfo") }
-                KeyBtn("ps", Color(0xFF2B2B2B)) { submit("ps") }
                 KeyBtn("cls", Color(0xFF2B2B2B)) { submit("cls") }
                 KeyBtn("COPY", Color(0xFF0078D4)) {
                     val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager

@@ -1,0 +1,6 @@
+[
+    {
+        "merged": "com.tumax.term.app-release-39:/xml_file_paths.xml.flat",
+        "source": "com.tumax.term.app-main-40:/xml/file_paths.xml"
+    }
+]
