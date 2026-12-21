@@ -309,7 +309,6 @@ jobs:
                       }
                   }
 
-                  // خانة البحث العميق للمواقع عبر الإنترنت
                   Row(
                       modifier = Modifier
                           .fillMaxWidth()
@@ -341,7 +340,6 @@ jobs:
                       }
                   }
 
-                  // أزرار الأدوات العميقة
                   Row(
                       modifier = Modifier
                           .fillMaxWidth()
@@ -654,7 +652,7 @@ jobs:
                           if (lastCode in 300..399 && !loc.isNullOrBlank()) {
                               currentUrl = if (loc.startsWith("http")) loc else "https://$host${if (loc.startsWith("/")) loc else "/$loc"}"
                           } else {
-                              return@loop
+                              break
                           }
                       }
                   } catch (e: Exception) {
@@ -676,7 +674,6 @@ jobs:
               if (missing.isEmpty()) out.add(LogLine("[SAFE] جميع رؤوس الأمان متوفرة", LineSeverity.SAFE))
               else out.add(LogLine("[RISK] رؤوس ناقصة: ${missing.joinToString(", ")}", LineSeverity.RISK))
 
-              // فحص ملفات الاستكشاف الشائعة
               for (path in listOf("/robots.txt", "/.well-known/security.txt", "/sitemap.xml")) {
                   try {
                       val r = Request.Builder().url("https://$host$path").build()
