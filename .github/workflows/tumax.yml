@@ -1,0 +1,735 @@
+name: Build tumax Standalone APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+    paths:
+      - ".github/workflows/tumax.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Generate standalone tumax project
+        run: |
+          set -e
+          rm -rf tumax_project
+          mkdir -p tumax_project/app/src/main/java/com/tumax/term gradle/wrapper
+
+          cat <<'EOF' > tumax_project/settings.gradle.kts
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "tumax"
+          include(":app")
+          EOF
+
+          cat <<'EOF' > tumax_project/gradle.properties
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          kotlin.code.style=official
+          android.nonTransitiveRClass=true
+          EOF
+
+          cat <<'EOF' > tumax_project/build.gradle.kts
+          plugins {
+              id("com.android.application") version "8.5.2" apply false
+              id("org.jetbrains.kotlin.android") version "1.9.24" apply false
+          }
+          EOF
+
+          cat <<'EOF' > tumax_project/app/build.gradle.kts
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
+
+          android {
+              namespace = "com.tumax.term"
+              compileSdk = 34
+
+              defaultConfig {
+                  applicationId = "com.tumax.term"
+                  minSdk = 24
+                  targetSdk = 34
+                  versionCode = 1
+                  versionName = "1.0"
+              }
+
+              buildTypes {
+                  release {
+                      isMinifyEnabled = false
+                      isShrinkResources = false
+                      proguardFiles(
+                          getDefaultProguardFile("proguard-android-optimize.txt"),
+                          "proguard-rules.pro"
+                      )
+                      signingConfig = signingConfigs.getByName("debug")
+                  }
+              }
+
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+
+              buildFeatures {
+                  compose = true
+              }
+
+              composeOptions {
+                  kotlinCompilerExtensionVersion = "1.5.14"
+              }
+          }
+
+          dependencies {
+              implementation("androidx.core:core-ktx:1.13.1")
+              implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.4")
+              implementation("androidx.activity:activity-compose:1.9.1")
+              implementation(platform("androidx.compose:compose-bom:2024.06.00"))
+              implementation("androidx.compose.ui:ui")
+              implementation("androidx.compose.material3:material3")
+              implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+          }
+          EOF
+
+          cat <<'EOF' > tumax_project/app/proguard-rules.pro
+          -keep class com.tumax.term.** { *; }
+          EOF
+
+          cat <<'EOF' > tumax_project/app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+              <application
+                  android:allowBackup="true"
+                  android:label="tumax"
+                  android:supportsRtl="true"
+                  android:theme="@android:style/Theme.Material.NoActionBar">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:windowSoftInputMode="adjustResize">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat <<'EOF' > tumax_project/app/src/main/java/com/tumax/term/ShellSession.kt
+          package com.tumax.term
+
+          import android.content.Context
+          import android.os.Build
+          import java.io.BufferedReader
+          import java.io.File
+          import java.io.InputStreamReader
+          import java.net.InetAddress
+          import java.net.NetworkInterface
+          import java.util.Collections
+
+          data class CmdResult(
+              val lines: List<String>,
+              val isError: Boolean = false,
+              val clearScreen: Boolean = false
+          )
+
+          class ShellSession(private val context: Context) {
+              var currentDir: File = File(context.filesDir, "tumax_home").apply {
+                  if (!exists()) mkdirs()
+                  File(this, "scripts").mkdirs()
+                  File(this, "bin").mkdirs()
+              }
+
+              private val envVars: MutableMap<String, String> = mutableMapOf(
+                  "HOME" to currentDir.absolutePath,
+                  "TERM" to "tumax-256color",
+                  "SHELL" to "/system/bin/sh",
+                  "PATH" to "${File(currentDir, "bin").absolutePath}:/system/bin:/system/xbin",
+                  "USER" to "tumax_user"
+              )
+
+              private var activeProcess: Process? = null
+
+              fun cancelRunning() {
+                  activeProcess?.destroyForcibly()
+                  activeProcess = null
+              }
+
+              fun prompt(): String = "C:\\tumax${displayPath()}> "
+
+              private fun displayPath(): String {
+                  val root = File(context.filesDir, "tumax_home").absolutePath
+                  val cur = currentDir.absolutePath
+                  return if (cur.startsWith(root)) {
+                      val sub = cur.removePrefix(root).replace('/', '\\')
+                      if (sub.isEmpty()) "" else sub
+                  } else {
+                      "\\ext" + cur.replace('/', '\\')
+                  }
+              }
+
+              fun execute(rawInput: String): CmdResult {
+                  val input = rawInput.trim()
+                  if (input.isEmpty()) return CmdResult(emptyList())
+
+                  // دعم تنفيذ عدة أوامر مفصولة بـ &&
+                  if (input.contains("&&")) {
+                      val all = mutableListOf<String>()
+                      for (part in input.split("&&")) {
+                          val r = executeSingle(part.trim())
+                          if (r.clearScreen) return r
+                          all.addAll(r.lines)
+                          if (r.isError) return CmdResult(all, isError = true)
+                      }
+                      return CmdResult(all)
+                  }
+                  return executeSingle(input)
+              }
+
+              private fun executeSingle(input: String): CmdResult {
+                  if (input.isEmpty()) return CmdResult(emptyList())
+                  val parts = splitArgs(input)
+                  val cmd = parts[0].lowercase()
+                  val args = parts.drop(1)
+
+                  return when (cmd) {
+                      "cls", "clear" -> CmdResult(emptyList(), clearScreen = true)
+                      "ver" -> CmdResult(listOf("Microsoft Windows [Version 10.0.19045.5011] - tumax Shell 1.0"))
+                      "help", "/?" -> CmdResult(
+                          listOf(
+                              "CMD Commands : dir, cd, type, echo, mkdir, del, copy, move, ver, set, ipconfig, ping, tasklist, systeminfo, cls",
+                              "Shell/Scripts: sh <cmd>, bash <script.sh>, run <file>, ps, env, whoami, uname, pwd, find <name>",
+                              "Chaining    : cmd1 && cmd2   |   Cancel: Ctrl+C button"
+                          )
+                      )
+                      "cd", "chdir" -> handleCd(args.joinToString(" "))
+                      "pwd" -> CmdResult(listOf(currentDir.absolutePath))
+                      "dir", "ls" -> handleDir(args.firstOrNull())
+                      "mkdir", "md" -> handleMkdir(args.firstOrNull())
+                      "del", "rm" -> handleDelete(args.firstOrNull())
+                      "type", "cat" -> handleType(args.firstOrNull())
+                      "copy", "cp" -> handleCopy(args)
+                      "move", "mv" -> handleMove(args)
+                      "echo" -> handleEcho(input)
+                      "set" -> handleSet(args.joinToString(" "))
+                      "env" -> CmdResult(envVars.entries.sortedBy { it.key }.map { "${it.key}=${it.value}" })
+                      "whoami" -> CmdResult(listOf(envVars["USER"] ?: "tumax_user"))
+                      "uname" -> runNative("uname -a")
+                      "ps", "tasklist" -> runNative("ps -A 2>/dev/null || ps")
+                      "systeminfo" -> CmdResult(
+                          listOf(
+                              "Host Name:         ${Build.MANUFACTURER} ${Build.MODEL}",
+                              "OS Name:           Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
+                              "Security Patch:    ${Build.VERSION.SECURITY_PATCH}",
+                              "System Type:       ${Build.SUPPORTED_ABIS.joinToString(", ")}",
+                              "Work Directory:    ${currentDir.absolutePath}"
+                          )
+                      )
+                      "ipconfig" -> CmdResult(collectIpConfig())
+                      "ping" -> handlePing(args.firstOrNull())
+                      "find" -> handleFind(args.firstOrNull())
+                      "sh", "bash" -> {
+                          val scriptCmd = input.removePrefix(parts[0]).trim()
+                          if (scriptCmd.isEmpty()) CmdResult(listOf("The syntax of the command is incorrect."), isError = true)
+                          else runNative(scriptCmd)
+                      }
+                      "run" -> {
+                          val target = args.firstOrNull() ?: return CmdResult(listOf("Usage: run <script.sh>"), isError = true)
+                          val file = resolveFile(target)
+                          if (!file.exists()) CmdResult(listOf("File not found: ${file.name}"), isError = true)
+                          else runNative("sh '${file.absolutePath}'")
+                      }
+                      else -> {
+                          val localScript = resolveFile(parts[0])
+                          if (localScript.exists() && localScript.isFile && (localScript.name.endsWith(".sh") || localScript.name.endsWith(".cmd"))) {
+                              val tail = args.joinToString(" ") { "'$it'" }
+                              runNative("sh '${localScript.absolutePath}' $tail")
+                          } else {
+                              runNative(input)
+                          }
+                      }
+                  }
+              }
+
+              private fun handleCd(target: String): CmdResult {
+                  if (target.isBlank() || target == "~" || target == "\\") {
+                      currentDir = File(context.filesDir, "tumax_home")
+                      return CmdResult(listOf(currentDir.absolutePath))
+                  }
+                  val next = resolveFile(target)
+                  if (!next.exists() || !next.isDirectory) {
+                      return CmdResult(listOf("The system cannot find the path specified: $target"), isError = true)
+                  }
+                  currentDir = next.canonicalFile
+                  return CmdResult(emptyList())
+              }
+
+              private fun handleDir(target: String?): CmdResult {
+                  val dir = if (target.isNullOrBlank()) currentDir else resolveFile(target)
+                  if (!dir.exists()) return CmdResult(listOf("File Not Found: $target"), isError = true)
+                  if (dir.isFile) return CmdResult(listOf("${dir.length()}  ${dir.name}"))
+                  val entries = dir.listFiles()?.sortedBy { it.name.lowercase() }.orEmpty()
+                  val lines = mutableListOf(" Directory of ${dir.absolutePath}", "")
+                  var filesCount = 0
+                  var dirsCount = 0
+                  for (f in entries) {
+                      if (f.isDirectory) {
+                          lines.add("    <DIR>          ${f.name}")
+                          dirsCount++
+                      } else {
+                          lines.add(String.format("%14d %s", f.length(), f.name))
+                          filesCount++
+                      }
+                  }
+                  lines.add("               $filesCount File(s), $dirsCount Dir(s)")
+                  return CmdResult(lines)
+              }
+
+              private fun handleMkdir(name: String?): CmdResult {
+                  if (name.isNullOrBlank()) return CmdResult(listOf("The syntax of the command is incorrect."), isError = true)
+                  val dir = resolveFile(name)
+                  return if (dir.mkdirs() || dir.exists()) CmdResult(listOf("Created: ${dir.absolutePath}"))
+                  else CmdResult(listOf("Failed to create directory: $name"), isError = true)
+              }
+
+              private fun handleDelete(name: String?): CmdResult {
+                  if (name.isNullOrBlank()) return CmdResult(listOf("The syntax of the command is incorrect."), isError = true)
+                  val f = resolveFile(name)
+                  if (!f.exists()) return CmdResult(listOf("Could Not Find ${f.name}"), isError = true)
+                  val ok = f.deleteRecursively()
+                  return if (ok) CmdResult(listOf("Deleted: ${f.name}")) else CmdResult(listOf("Access is denied: ${f.name}"), isError = true)
+              }
+
+              private fun handleType(name: String?): CmdResult {
+                  if (name.isNullOrBlank()) return CmdResult(listOf("The syntax of the command is incorrect."), isError = true)
+                  val f = resolveFile(name)
+                  if (!f.exists() || f.isDirectory) return CmdResult(listOf("The system cannot find the file specified."), isError = true)
+                  val text = f.readText()
+                  return CmdResult(text.lines().take(300))
+              }
+
+              private fun handleCopy(args: List<String>): CmdResult {
+                  if (args.size < 2) return CmdResult(listOf("Usage: copy <src> <dst>"), isError = true)
+                  val src = resolveFile(args[0])
+                  val dst = resolveFile(args[1])
+                  if (!src.exists()) return CmdResult(listOf("File not found: ${args[0]}"), isError = true)
+                  val destFile = if (dst.isDirectory) File(dst, src.name) else dst
+                  src.copyTo(destFile, overwrite = true)
+                  return CmdResult(listOf("        1 file(s) copied."))
+              }
+
+              private fun handleMove(args: List<String>): CmdResult {
+                  if (args.size < 2) return CmdResult(listOf("Usage: move <src> <dst>"), isError = true)
+                  val src = resolveFile(args[0])
+                  val dst = resolveFile(args[1])
+                  if (!src.exists()) return CmdResult(listOf("File not found: ${args[0]}"), isError = true)
+                  val destFile = if (dst.isDirectory) File(dst, src.name) else dst
+                  src.copyTo(destFile, overwrite = true)
+                  src.deleteRecursively()
+                  return CmdResult(listOf("        1 file(s) moved."))
+              }
+
+              private fun handleEcho(raw: String): CmdResult {
+                  val body = raw.removePrefix("echo").trimStart()
+                  val redirectIdx = body.indexOf(">>")
+                  val singleIdx = if (redirectIdx == -1) body.indexOf('>') else -1
+
+                  if (redirectIdx != -1) {
+                      val content = expandEnv(body.substring(0, redirectIdx).trimEnd())
+                      val target = resolveFile(body.substring(redirectIdx + 2).trim())
+                      target.appendText(content + "\n")
+                      return CmdResult(emptyList())
+                  }
+                  if (singleIdx != -1) {
+                      val content = expandEnv(body.substring(0, singleIdx).trimEnd())
+                      val target = resolveFile(body.substring(singleIdx + 1).trim())
+                      target.writeText(content + "\n")
+                      return CmdResult(emptyList())
+                  }
+                  return CmdResult(listOf(expandEnv(body)))
+              }
+
+              private fun handleSet(expr: String): CmdResult {
+                  if (expr.isBlank()) {
+                      return CmdResult(envVars.entries.sortedBy { it.key }.map { "${it.key}=${it.value}" })
+                  }
+                  val eq = expr.indexOf('=')
+                  if (eq <= 0) return CmdResult(listOf("Environment variable not defined."), isError = true)
+                  val k = expr.substring(0, eq).trim()
+                  val v = expr.substring(eq + 1).trim()
+                  envVars[k] = v
+                  return CmdResult(emptyList())
+              }
+
+              private fun handlePing(host: String?): CmdResult {
+                  val target = host?.trim().orEmpty()
+                  if (target.isEmpty()) return CmdResult(listOf("Usage: ping <host>"), isError = true)
+                  val lines = mutableListOf<String>()
+                  val startAddr = try { InetAddress.getByName(target) } catch (e: Exception) {
+                      return CmdResult(listOf("Ping request could not find host $target (${e.message})."), isError = true)
+                  }
+                  lines.add("Pinging $target [${startAddr.hostAddress}] with 32 bytes of data:")
+                  repeat(4) { i ->
+                      val t0 = System.currentTimeMillis()
+                      val reachable = try { InetAddress.getByName(target).isReachable(2500) } catch (_: Exception) { false }
+                      val elapsed = System.currentTimeMillis() - t0
+                      if (reachable) lines.add("Reply from ${startAddr.hostAddress}: seq=$i time=${elapsed}ms")
+                      else lines.add("Request timed out. (seq=$i)")
+                  }
+                  return CmdResult(lines)
+              }
+
+              private fun handleFind(query: String?): CmdResult {
+                  val q = query?.trim().orEmpty()
+                  if (q.isEmpty()) return CmdResult(listOf("Usage: find <name>"), isError = true)
+                  val matches = currentDir.walkTopDown()
+                      .filter { it.name.contains(q, ignoreCase = true) }
+                      .take(100)
+                      .map { it.absolutePath }
+                      .toList()
+                  return CmdResult(if (matches.isEmpty()) listOf("No matches found.") else matches)
+              }
+
+              private fun collectIpConfig(): List<String> {
+                  val out = mutableListOf("tumax IP Configuration", "")
+                  try {
+                      val nis = Collections.list(NetworkInterface.getNetworkInterfaces())
+                      for (ni in nis) {
+                          if (!ni.isUp) continue
+                          val addrs = Collections.list(ni.inetAddresses).mapNotNull { it.hostAddress }
+                          if (addrs.isEmpty()) continue
+                          out.add("Adapter ${ni.name}:")
+                          addrs.take(3).forEach { out.add("   IP Address . . . . . . . . . . : $it") }
+                      }
+                  } catch (e: Exception) {
+                      out.add("Error reading interfaces: ${e.message}")
+                  }
+                  return out
+              }
+
+              private fun runNative(command: String): CmdResult {
+                  return try {
+                      val pb = ProcessBuilder("sh", "-c", expandEnv(command))
+                      pb.directory(currentDir)
+                      pb.redirectErrorStream(true)
+                      pb.environment().putAll(envVars)
+                      val proc = pb.start()
+                      activeProcess = proc
+                      val lines = mutableListOf<String>()
+                      BufferedReader(InputStreamReader(proc.inputStream)).use { reader ->
+                          var line: String?
+                          while (reader.readLine().also { line = it } != null) {
+                              lines.add(line!!)
+                              if (lines.size >= 500) {
+                                  lines.add("... (output truncated at 500 lines)")
+                                  break
+                              }
+                          }
+                      }
+                      val code = proc.waitFor()
+                      activeProcess = null
+                      if (lines.isEmpty() && code != 0) lines.add("Process exited with code $code")
+                      CmdResult(lines, isError = code != 0)
+                  } catch (e: Exception) {
+                      activeProcess = null
+                      CmdResult(listOf("Execution failed: ${e.message}"), isError = true)
+                  }
+              }
+
+              private fun resolveFile(path: String): File {
+                  val normalized = path.replace('\\', '/')
+                  val f = File(normalized)
+                  return if (f.isAbsolute) f else File(currentDir, normalized)
+              }
+
+              private fun expandEnv(text: String): String {
+                  var res = text
+                  for ((k, v) in envVars) {
+                      res = res.replace("%$k%", v).replace("\$$k", v)
+                  }
+                  return res
+              }
+
+              private fun splitArgs(input: String): List<String> {
+                  val args = mutableListOf<String>()
+                  val cur = StringBuilder()
+                  var quote: Char? = null
+                  for (ch in input) {
+                      when {
+                          quote != null && ch == quote -> quote = null
+                          quote == null && (ch == '"' || ch == '\'') -> quote = ch
+                          quote == null && ch.isWhitespace() -> {
+                              if (cur.isNotEmpty()) {
+                                  args.add(cur.toString())
+                                  cur.clear()
+                              }
+                          }
+                          else -> cur.append(ch)
+                      }
+                  }
+                  if (cur.isNotEmpty()) args.add(cur.toString())
+                  return args
+              }
+          }
+          EOF
+
+          cat <<'EOF' > tumax_project/app/src/main/java/com/tumax/term/MainActivity.kt
+          package com.tumax.term
+
+          import android.content.ClipData
+          import android.content.ClipboardManager
+          import android.content.Context
+          import android.os.Bundle
+          import androidx.activity.ComponentActivity
+          import androidx.activity.compose.setContent
+          import androidx.compose.foundation.background
+          import androidx.compose.foundation.horizontalScroll
+          import androidx.compose.foundation.layout.*
+          import androidx.compose.foundation.lazy.LazyColumn
+          import androidx.compose.foundation.lazy.items
+          import androidx.compose.foundation.lazy.rememberLazyListState
+          import androidx.compose.foundation.rememberScrollState
+          import androidx.compose.foundation.text.BasicTextField
+          import androidx.compose.foundation.text.KeyboardActions
+          import androidx.compose.foundation.text.KeyboardOptions
+          import androidx.compose.material3.*
+          import androidx.compose.runtime.*
+          import androidx.compose.ui.Alignment
+          import androidx.compose.ui.Modifier
+          import androidx.compose.ui.graphics.Color
+          import androidx.compose.ui.graphics.SolidColor
+          import androidx.compose.ui.platform.LocalContext
+          import androidx.compose.ui.platform.LocalLayoutDirection
+          import androidx.compose.ui.text.TextStyle
+          import androidx.compose.ui.text.font.FontFamily
+          import androidx.compose.ui.text.font.FontWeight
+          import androidx.compose.ui.text.input.ImeAction
+          import androidx.compose.ui.unit.LayoutDirection
+          import androidx.compose.ui.unit.dp
+          import androidx.compose.ui.unit.sp
+          import kotlinx.coroutines.Dispatchers
+          import kotlinx.coroutines.launch
+          import kotlinx.coroutines.withContext
+
+          data class TermLine(val text: String, val isCmd: Boolean = false, val isError: Boolean = false)
+
+          class MainActivity : ComponentActivity() {
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  setContent { TumaxTerminalApp() }
+              }
+          }
+
+          @Composable
+          fun TumaxTerminalApp() {
+              val context = LocalContext.current
+              val session = remember { ShellSession(context) }
+              val scope = rememberCoroutineScope()
+              val listState = rememberLazyListState()
+
+              val history = remember { mutableStateListOf<String>() }
+              var historyIndex by remember { mutableStateOf(-1) }
+              var input by remember { mutableStateOf("") }
+              var running by remember { mutableStateOf(false) }
+
+              val lines = remember {
+                  mutableStateListOf(
+                      TermLine("tumax [Version 1.0.0] - Standalone CMD & Shell Terminal"),
+                      TermLine("Type 'help' for CMD & Shell commands. Workspace: ${session.currentDir.absolutePath}"),
+                      TermLine("======================================================================")
+                  )
+              }
+
+              LaunchedEffect(lines.size) {
+                  if (lines.isNotEmpty()) listState.animateScrollToItem(lines.size - 1)
+              }
+
+              fun submit(raw: String) {
+                  val cmd = raw.trim()
+                  if (cmd.isEmpty() || running) return
+                  history.add(cmd)
+                  historyIndex = history.size
+                  lines.add(TermLine("${session.prompt()}$cmd", isCmd = true))
+                  input = ""
+                  running = true
+                  scope.launch {
+                      val res = withContext(Dispatchers.IO) { session.execute(cmd) }
+                      if (res.clearScreen) {
+                          lines.clear()
+                      } else {
+                          res.lines.forEach { l -> lines.add(TermLine(l, isError = res.isError)) }
+                      }
+                      running = false
+                  }
+              }
+
+              Column(modifier = Modifier.fillMaxSize().background(Color(0xFF0C0C0C))) {
+                  Row(
+                      modifier = Modifier.fillMaxWidth().background(Color(0xFF1F1F1F)).padding(horizontal = 10.dp, vertical = 6.dp),
+                      verticalAlignment = Alignment.CenterVertically,
+                      horizontalArrangement = Arrangement.SpaceBetween
+                  ) {
+                      Text(
+                          text = if (running) "tumax [RUNNING...]" else "tumax - Command Prompt",
+                          color = Color(0xFFCCCCCC),
+                          fontFamily = FontFamily.Monospace,
+                          fontSize = 12.sp,
+                          fontWeight = FontWeight.Bold
+                      )
+                      Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                          Box(modifier = Modifier.size(10.dp).background(Color(0xFF7EE787)))
+                          Box(modifier = Modifier.size(10.dp).background(Color(0xFFF2CC60)))
+                          Box(modifier = Modifier.size(10.dp).background(Color(0xFFFF6B6B)))
+                      }
+                  }
+
+                  // شريط مفاتيح سريعة شبيه بـ Termux
+                  CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                      Row(
+                          modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).background(Color(0xFF161616)).padding(horizontal = 6.dp, vertical = 4.dp),
+                          horizontalArrangement = Arrangement.spacedBy(6.dp)
+                      ) {
+                          KeyBtn("Ctrl+C", Color(0xFF8E1519)) {
+                              session.cancelRunning()
+                              lines.add(TermLine("^C", isError = true))
+                          }
+                          KeyBtn("PREV", Color(0xFF2B2B2B)) {
+                              if (history.isNotEmpty()) {
+                                  historyIndex = (historyIndex - 1).coerceAtLeast(0)
+                                  input = history[historyIndex]
+                              }
+                          }
+                          KeyBtn("NEXT", Color(0xFF2B2B2B)) {
+                              if (history.isNotEmpty()) {
+                                  historyIndex = (historyIndex + 1).coerceAtMost(history.size - 1)
+                                  input = history[historyIndex]
+                              }
+                          }
+                          KeyBtn("dir", Color(0xFF2B2B2B)) { submit("dir") }
+                          KeyBtn("ipconfig", Color(0xFF2B2B2B)) { submit("ipconfig") }
+                          KeyBtn("systeminfo", Color(0xFF2B2B2B)) { submit("systeminfo") }
+                          KeyBtn("ps", Color(0xFF2B2B2B)) { submit("ps") }
+                          KeyBtn("cls", Color(0xFF2B2B2B)) { submit("cls") }
+                          KeyBtn("COPY", Color(0xFF0078D4)) {
+                              val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                              cb.setPrimaryClip(ClipData.newPlainText("tumax", lines.joinToString("\n") { it.text }))
+                              lines.add(TermLine("[copied]"))
+                          }
+                      }
+                  }
+
+                  LazyColumn(
+                      state = listState,
+                      modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp)
+                  ) {
+                      items(lines) { line ->
+                          val color = when {
+                              line.isError -> Color(0xFFFF6B6B)
+                              line.isCmd -> Color(0xFF58A6FF)
+                              else -> Color(0xFFCCCCCC)
+                          }
+                          Text(
+                              text = line.text,
+                              color = color,
+                              fontFamily = FontFamily.Monospace,
+                              fontSize = 12.sp,
+                              modifier = Modifier.padding(vertical = 1.dp)
+                          )
+                      }
+                  }
+
+                  HorizontalDivider(color = Color(0xFF2B2B2B), thickness = 1.dp)
+
+                  CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                      Row(
+                          modifier = Modifier.fillMaxWidth().background(Color(0xFF0C0C0C)).padding(horizontal = 8.dp, vertical = 6.dp),
+                          verticalAlignment = Alignment.CenterVertically
+                      ) {
+                          Text(session.prompt(), color = Color(0xFF7EE787), fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                          BasicTextField(
+                              value = input,
+                              onValueChange = { input = it },
+                              singleLine = true,
+                              textStyle = TextStyle(color = Color.White, fontFamily = FontFamily.Monospace, fontSize = 13.sp),
+                              cursorBrush = SolidColor(Color(0xFF7EE787)),
+                              keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                              keyboardActions = KeyboardActions(onDone = { submit(input) }),
+                              modifier = Modifier.weight(1f)
+                          )
+                          TextButton(onClick = { submit(input) }) {
+                              Text("ENTER", color = Color(0xFF7EE787), fontFamily = FontFamily.Monospace)
+                          }
+                      }
+                  }
+              }
+          }
+
+          @Composable
+          fun KeyBtn(label: String, color: Color, onClick: () -> Unit) {
+              Button(
+                  onClick = onClick,
+                  contentPadding = PaddingValues(horizontal = 9.dp, vertical = 2.dp),
+                  colors = ButtonDefaults.buttonColors(containerColor = color)
+              ) {
+                  Text(label, fontSize = 11.sp, fontFamily = FontFamily.Monospace, maxLines = 1)
+              }
+          }
+          EOF
+
+      - name: Setup Gradle Wrapper
+        uses: gradle/actions/setup-gradle@v3
+
+      - name: Build tumax APK
+        working-directory: tumax_project
+        run: |
+          if [ ! -f gradlew ]; then
+            gradle wrapper --gradle-version 8.7 --distribution-type bin
+            chmod +x gradlew
+          fi
+          ./gradlew assembleRelease
+
+      - name: Stage tumax.apk
+        run: |
+          mkdir -p dist_tumax
+          cp tumax_project/app/build/outputs/apk/release/*.apk dist_tumax/tumax.apk
+
+      - name: Upload tumax APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tumax
+          path: dist_tumax/tumax.apk
