@@ -637,8 +637,10 @@ jobs:
 
               var lastHeaders = emptyMap<String, String>()
               var lastCode = -1
+              var shouldStop = false
 
               for (hop in 0..5) {
+                  if (shouldStop) break
                   try {
                       val req = Request.Builder()
                           .url(currentUrl)
@@ -652,12 +654,12 @@ jobs:
                           if (lastCode in 300..399 && !loc.isNullOrBlank()) {
                               currentUrl = if (loc.startsWith("http")) loc else "https://$host${if (loc.startsWith("/")) loc else "/$loc"}"
                           } else {
-                              break
+                              shouldStop = true
                           }
                       }
                   } catch (e: Exception) {
                       out.add(LogLine("[RISK] فشل تتبع $currentUrl: ${e.message}", LineSeverity.RISK))
-                      break
+                      shouldStop = true
                   }
               }
 
