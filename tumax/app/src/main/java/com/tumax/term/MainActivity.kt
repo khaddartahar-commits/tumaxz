@@ -7,6 +7,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -20,10 +21,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -58,7 +62,7 @@ fun TumaxTerminalApp() {
 
     val lines = remember {
         mutableStateListOf(
-            TermLine("tumax [Version 1.0.0] - Standalone CMD & Shell Terminal"),
+            TermLine("tumax [Version 1.0.1] - Standalone CMD & Shell Terminal"),
             TermLine("Type 'help' for CMD & Shell commands. Workspace: ${session.currentDir.absolutePath}"),
             TermLine("======================================================================")
         )
@@ -163,23 +167,60 @@ fun TumaxTerminalApp() {
 
         HorizontalDivider(color = Color(0xFF2B2B2B), thickness = 1.dp)
 
+        val focusRequester = remember { FocusRequester() }
+        val keyboardController = LocalSoftwareKeyboardController.current
+
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(
-                modifier = Modifier.fillMaxWidth().background(Color(0xFF0C0C0C)).padding(horizontal = 8.dp, vertical = 6.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .imePadding()
+                    .background(Color(0xFF121212))
+                    .clickable {
+                        focusRequester.requestFocus()
+                        keyboardController?.show()
+                    }
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(session.prompt(), color = Color(0xFF7EE787), fontFamily = FontFamily.Monospace, fontSize = 12.sp)
-                BasicTextField(
-                    value = input,
-                    onValueChange = { input = it },
-                    singleLine = true,
-                    textStyle = TextStyle(color = Color.White, fontFamily = FontFamily.Monospace, fontSize = 13.sp),
-                    cursorBrush = SolidColor(Color(0xFF7EE787)),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { submit(input) }),
-                    modifier = Modifier.weight(1f)
+                Text(
+                    text = session.prompt(),
+                    color = Color(0xFF7EE787),
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 12.sp,
+                    maxLines = 1
                 )
-                TextButton(onClick = { submit(input) }) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 42.dp)
+                        .background(Color(0xFF0C0C0C))
+                        .padding(horizontal = 6.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    if (input.isEmpty()) {
+                        Text(
+                            text = "type command...",
+                            color = Color(0xFF555555),
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 13.sp
+                        )
+                    }
+                    BasicTextField(
+                        value = input,
+                        onValueChange = { input = it },
+                        singleLine = true,
+                        enabled = !running,
+                        textStyle = TextStyle(color = Color.White, fontFamily = FontFamily.Monospace, fontSize = 13.sp),
+                        cursorBrush = SolidColor(Color(0xFF7EE787)),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                        keyboardActions = KeyboardActions(onSend = { submit(input) }),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .focusRequester(focusRequester)
+                    )
+                }
+                TextButton(onClick = { submit(input) }, enabled = !running) {
                     Text("ENTER", color = Color(0xFF7EE787), fontFamily = FontFamily.Monospace)
                 }
             }
