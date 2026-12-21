@@ -73,14 +73,14 @@ jobs:
                   applicationId = "com.miniterm.app"
                   minSdk = 24
                   targetSdk = 34
-                  versionCode = 4
-                  versionName = "1.3"
+                  versionCode = 5
+                  versionName = "1.4"
               }
 
               buildTypes {
                   release {
                       isMinifyEnabled = true
-                      isShrinkResources = true
+                      isShrinkResources = false
                       proguardFiles(
                           getDefaultProguardFile("proguard-android-optimize.txt"),
                           "proguard-rules.pro"
@@ -116,12 +116,15 @@ jobs:
               implementation("androidx.compose.material3:material3")
               implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
               implementation("org.mozilla:rhino:1.7.15")
+              implementation("com.squareup.okhttp3:okhttp:4.12.0")
+              implementation("com.google.code.gson:gson:2.11.0")
           }
           EOF
 
           cat <<'EOF' > app/proguard-rules.pro
           -keep class org.mozilla.javascript.** { *; }
           -dontwarn org.mozilla.javascript.**
+          -dontwarn okhttp3.**
           EOF
 
           cat <<'EOF' > app/src/main/AndroidManifest.xml
@@ -138,7 +141,7 @@ jobs:
 
               <application
                   android:allowBackup="true"
-                  android:label="MiniTerm CMD"
+                  android:label="MiniTerm CMD Pro"
                   android:supportsRtl="true"
                   android:theme="@android:style/Theme.Material.NoActionBar">
                   <activity
@@ -158,6 +161,7 @@ jobs:
           package com.miniterm.app
 
           import android.app.ActivityManager
+          import android.app.KeyguardManager
           import android.content.ClipData
           import android.content.ClipboardManager
           import android.content.Context
@@ -201,27 +205,36 @@ jobs:
           import androidx.compose.ui.unit.LayoutDirection
           import androidx.compose.ui.unit.dp
           import androidx.compose.ui.unit.sp
+          import com.google.gson.JsonParser
           import kotlinx.coroutines.Dispatchers
           import kotlinx.coroutines.launch
           import kotlinx.coroutines.withContext
+          import okhttp3.OkHttpClient
+          import okhttp3.Request
           import org.mozilla.javascript.Context as RhinoContext
           import java.io.BufferedReader
           import java.io.File
           import java.io.InputStreamReader
-          import java.net.HttpURLConnection
-          import java.net.InetAddress
           import java.net.InetSocketAddress
           import java.net.NetworkInterface
           import java.net.Socket
-          import java.net.URL
+          import java.security.cert.X509Certificate
           import java.text.SimpleDateFormat
           import java.util.Collections
           import java.util.Date
           import java.util.Locale
+          import java.util.concurrent.TimeUnit
+          import javax.net.ssl.SSLSocket
+          import javax.net.ssl.SSLSocketFactory
 
           enum class LineSeverity { CMD, SAFE, RISK, WARN, INFO }
-
           data class LogLine(val text: String, val severity: LineSeverity)
+
+          private val httpClient = OkHttpClient.Builder()
+              .connectTimeout(7, TimeUnit.SECONDS)
+              .readTimeout(8, TimeUnit.SECONDS)
+              .followRedirects(false)
+              .build()
 
           class MainActivity : ComponentActivity() {
               override fun onCreate(savedInstanceState: Bundle?) {
@@ -242,9 +255,9 @@ jobs:
 
               val outputLines = remember {
                   mutableStateListOf(
-                      LogLine("Microsoft Windows [Version 10.0.19045] - MiniTerm CMD v1.3", LineSeverity.INFO),
-                      LogLine("(c) Security Audit Engine. Use 'audit-all' for full scan or 'help'.", LineSeverity.INFO),
-                      LogLine("==================================================================", LineSeverity.INFO)
+                      LogLine("Microsoft Windows [Version 10.0.19045] - MiniTerm CMD Pro v1.4", LineSeverity.INFO),
+                      LogLine("Deep Audit + DoH DNS + TLS Cert + Component Inspector.", LineSeverity.INFO),
+                      LogLine("======================================================================", LineSeverity.INFO)
                   )
               }
 
@@ -274,7 +287,6 @@ jobs:
                       .fillMaxSize()
                       .background(Color(0xFF0C0C0C))
               ) {
-                  // شريط عنوان يشبه نافذة CMD في Windows 10
                   Row(
                       modifier = Modifier
                           .fillMaxWidth()
@@ -284,7 +296,7 @@ jobs:
                       horizontalArrangement = Arrangement.SpaceBetween
                   ) {
                       Text(
-                          text = "C:\\Windows\\System32\\cmd.exe - MiniTerm",
+                          text = "C:\\Windows\\System32\\cmd.exe - MiniTerm Pro",
                           color = Color(0xFFCCCCCC),
                           fontFamily = FontFamily.Monospace,
                           fontSize = 12.sp,
@@ -297,7 +309,7 @@ jobs:
                       }
                   }
 
-                  // خانة فحص المواقع عبر الإنترنت مباشرة
+                  // خانة البحث العميق للمواقع عبر الإنترنت
                   Row(
                       modifier = Modifier
                           .fillMaxWidth()
@@ -320,16 +332,16 @@ jobs:
                                   .padding(horizontal = 8.dp, vertical = 6.dp)
                           )
                           Button(
-                              onClick = { runCommand("scan-site ${siteInput.trim()}") },
+                              onClick = { runCommand("deep-web ${siteInput.trim()}") },
                               contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                               colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0078D4))
                           ) {
-                              Text("فحص موقع", fontSize = 11.sp, maxLines = 1)
+                              Text("فحص عميق", fontSize = 11.sp, maxLines = 1)
                           }
                       }
                   }
 
-                  // شريط أزرار القراءة الشاملة والأدوات
+                  // أزرار الأدوات العميقة
                   Row(
                       modifier = Modifier
                           .fillMaxWidth()
@@ -338,16 +350,18 @@ jobs:
                           .padding(horizontal = 8.dp, vertical = 4.dp),
                       horizontalArrangement = Arrangement.spacedBy(6.dp)
                   ) {
-                      CmdChip("قراءة شاملة", Color(0xFF1F6FEB)) { runCommand("audit-all ${siteInput.trim()}") }
-                      CmdChip("الهاتف", Color(0xFF2B2B2B)) { runCommand("audit-phone") }
-                      CmdChip("الشبكة", Color(0xFF2B2B2B)) { runCommand("audit-net ${siteInput.trim()}") }
-                      CmdChip("التطبيقات", Color(0xFF2B2B2B)) { runCommand("audit-apps") }
-                      CmdChip("صلاحيات", Color(0xFF2B2B2B)) { runCommand("perms ${packageInput.trim()}") }
+                      CmdChip("فحص شامل عميق", Color(0xFF1F6FEB)) { runCommand("deep-all ${siteInput.trim()}") }
+                      CmdChip("هاتف عميق", Color(0xFF2B2B2B)) { runCommand("deep-phone") }
+                      CmdChip("شبكة عميقة", Color(0xFF2B2B2B)) { runCommand("deep-net ${siteInput.trim()}") }
+                      CmdChip("DoH DNS", Color(0xFF2B2B2B)) { runCommand("doh ${siteInput.trim()}") }
+                      CmdChip("TLS Cert", Color(0xFF2B2B2B)) { runCommand("tls-cert ${siteInput.trim()}") }
+                      CmdChip("منافذ موسعة", Color(0xFF2B2B2B)) { runCommand("ports-deep ${siteInput.trim()}") }
+                      CmdChip("تطبيق عميق", Color(0xFF2B2B2B)) { runCommand("deep-app ${packageInput.trim()}") }
                       CmdChip("حفظ", Color(0xFF6E40C9)) { runCommand("save-report") }
                       CmdChip("نسخ", Color(0xFF2B2B2B)) {
                           val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                          cb.setPrimaryClip(ClipData.newPlainText("MiniTerm CMD", outputLines.joinToString("\n") { it.text }))
-                          outputLines.add(LogLine("[SAFE] تم نسخ التقرير إلى الحافظة.", LineSeverity.SAFE))
+                          cb.setPrimaryClip(ClipData.newPlainText("MiniTerm Pro", outputLines.joinToString("\n") { it.text }))
+                          outputLines.add(LogLine("[SAFE] تم نسخ التقرير.", LineSeverity.SAFE))
                       }
                       CmdChip("Termux", Color(0xFF238636)) {
                           val ok = openTermux(context)
@@ -358,7 +372,6 @@ jobs:
                       }
                   }
 
-                  // شاشة المخرجات الملوّنة
                   LazyColumn(
                       state = listState,
                       modifier = Modifier
@@ -378,7 +391,7 @@ jobs:
                               text = line.text,
                               color = color,
                               fontFamily = FontFamily.Monospace,
-                              fontSize = 12.sp,
+                              fontSize = 11.5.sp,
                               modifier = Modifier.padding(vertical = 1.5.dp)
                           )
                       }
@@ -386,7 +399,6 @@ jobs:
 
                   HorizontalDivider(color = Color(0xFF2B2B2B), thickness = 1.dp)
 
-                  // سطر أوامر CMD السفلي
                   CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                       Row(
                           modifier = Modifier
@@ -437,6 +449,14 @@ jobs:
               return true
           }
 
+          fun normalizeHost(raw: String): String =
+              raw.trim().removePrefix("https://").removePrefix("http://").substringBefore("/").substringBefore(":")
+
+          fun normalizeUrl(raw: String): String {
+              val t = raw.trim()
+              return if (t.startsWith("http://") || t.startsWith("https://")) t else "https://${normalizeHost(t)}"
+          }
+
           suspend fun executeCmd(
               context: Context,
               input: String,
@@ -449,16 +469,28 @@ jobs:
               return@withContext try {
                   when (cmd) {
                       "help" -> listOf(
-                          LogLine("audit-all [url] | scan-site <url> | audit-phone | audit-net [host]", LineSeverity.INFO),
-                          LogLine("audit-apps | perms <pkg> | js <code> | sh <cmd> | save-report | cls", LineSeverity.INFO)
+                          LogLine("deep-all [url] | deep-web <url> | deep-phone | deep-net [host]", LineSeverity.INFO),
+                          LogLine("doh <host> | tls-cert <host> | ports-deep <host> | deep-app <pkg>", LineSeverity.INFO),
+                          LogLine("js <code> | sh <cmd> | save-report | cls", LineSeverity.INFO)
                       )
                       "cls", "clear" -> listOf(LogLine("__CLEAR__", LineSeverity.INFO))
-                      "audit-all" -> buildFullAudit(context, arg.ifBlank { "https://google.com" })
-                      "scan-site" -> auditWebsiteColored(arg.ifBlank { "https://google.com" })
-                      "audit-phone" -> auditPhoneColored(context)
-                      "audit-net" -> auditNetworkColored(context, arg.ifBlank { "google.com" })
-                      "audit-apps" -> auditAppsColored(context)
-                      "perms" -> inspectPermissionsColored(context, arg.ifBlank { "com.miniterm.app" })
+                      "deep-all" -> {
+                          val target = arg.ifBlank { "https://google.com" }
+                          buildList {
+                              add(LogLine("=== [DEEP AUDIT REPORT: $target] ===", LineSeverity.INFO))
+                              addAll(deepPhone(context))
+                              addAll(deepNetwork(context, target))
+                              addAll(deepWebsite(target))
+                              addAll(deepAppsSummary(context))
+                          }
+                      }
+                      "deep-phone" -> deepPhone(context)
+                      "deep-net" -> deepNetwork(context, arg.ifBlank { "google.com" })
+                      "doh" -> queryDohDns(normalizeHost(arg.ifBlank { "google.com" }))
+                      "tls-cert" -> inspectTlsCert(normalizeHost(arg.ifBlank { "google.com" }))
+                      "ports-deep" -> scanPortsExtended(normalizeHost(arg.ifBlank { "google.com" }))
+                      "deep-web" -> deepWebsite(arg.ifBlank { "https://google.com" })
+                      "deep-app" -> deepApp(context, arg.ifBlank { "com.miniterm.app" })
                       "save-report" -> listOf(saveReport(context, history))
                       "js" -> listOf(runJavaScript(arg))
                       "sh" -> listOf(LogLine(runShell(arg), LineSeverity.INFO))
@@ -469,22 +501,14 @@ jobs:
               }
           }
 
-          fun buildFullAudit(context: Context, site: String): List<LogLine> {
-              val res = mutableListOf<LogLine>()
-              res.add(LogLine("=== [FULL SECURITY REPORT] ===", LineSeverity.INFO))
-              res.addAll(auditPhoneColored(context))
-              res.addAll(auditNetworkColored(context, site))
-              res.addAll(auditWebsiteColored(site))
-              res.addAll(auditAppsColored(context))
-              return res
-          }
-
-          fun auditPhoneColored(context: Context): List<LogLine> {
+          fun deepPhone(context: Context): List<LogLine> {
               val adb = Settings.Global.getInt(context.contentResolver, Settings.Global.ADB_ENABLED, 0) == 1
               val dev = Settings.Global.getInt(context.contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1
-              val suFound = listOf("/system/bin/su", "/system/xbin/su", "/sbin/su", "/data/local/bin/su").any { File(it).exists() }
+              val suFound = listOf("/system/bin/su", "/system/xbin/su", "/sbin/su", "/data/local/bin/su", "/system/app/Superuser.apk").any { File(it).exists() }
               val testKeys = Build.TAGS?.contains("test-keys") == true
-              val selinux = readSelinuxStatus()
+              val km = context.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+              val deviceSecure = km.isDeviceSecure
+              val abis = Build.SUPPORTED_ABIS.joinToString(", ")
               val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
               val mem = ActivityManager.MemoryInfo()
               am.getMemoryInfo(mem)
@@ -492,148 +516,241 @@ jobs:
               val bat = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
               val lvl = bat?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
 
-              val out = mutableListOf<LogLine>()
-              out.add(LogLine("[PHONE] ${Build.MANUFACTURER} ${Build.MODEL} | Android ${Build.VERSION.RELEASE} | Patch ${Build.VERSION.SECURITY_PATCH}", LineSeverity.INFO))
-              out.add(LogLine("[PHONE] RAM ${mem.availMem / 1048576}/${mem.totalMem / 1048576}MB | Storage ${(stat.availableBlocksLong * stat.blockSizeLong) / 1073741824}/${(stat.blockCountLong * stat.blockSizeLong) / 1073741824}GB | Battery $lvl%", LineSeverity.INFO))
-              out.add(if (suFound || testKeys) LogLine("[RISK] مؤشرات Root/Test-Keys مكتشفة", LineSeverity.RISK) else LogLine("[SAFE] لا توجد مؤشرات Root أو Test-Keys", LineSeverity.SAFE))
-              out.add(if (adb) LogLine("[RISK] تصحيح ADB مفعل", LineSeverity.RISK) else LogLine("[SAFE] ADB متوقف", LineSeverity.SAFE))
-              out.add(if (dev) LogLine("[RISK] خيارات المطور مفعلة (يُفضل إغلاقها)", LineSeverity.RISK) else LogLine("[SAFE] خيارات المطور متوقفة", LineSeverity.SAFE))
-              out.add(
-                  when {
-                      selinux.equals("Permissive", true) -> LogLine("[RISK] SELinux في وضع Permissive", LineSeverity.RISK)
-                      selinux.startsWith("Enforcing", true) -> LogLine("[SAFE] SELinux: $selinux", LineSeverity.SAFE)
-                      else -> LogLine("[WARN] SELinux: $selinux", LineSeverity.WARN)
-                  }
+              return listOf(
+                  LogLine("[PHONE] ${Build.MANUFACTURER} ${Build.MODEL} | Android ${Build.VERSION.RELEASE} | Patch ${Build.VERSION.SECURITY_PATCH} | ABI: $abis", LineSeverity.INFO),
+                  LogLine("[PHONE] RAM ${mem.availMem / 1048576}/${mem.totalMem / 1048576}MB | Storage ${(stat.availableBlocksLong * stat.blockSizeLong) / 1073741824}/${(stat.blockCountLong * stat.blockSizeLong) / 1073741824}GB | Bat $lvl%", LineSeverity.INFO),
+                  if (deviceSecure) LogLine("[SAFE] قفل الشاشة/التأمين مفعل", LineSeverity.SAFE) else LogLine("[RISK] الجهاز غير مؤمّن بقفل شاشة", LineSeverity.RISK),
+                  if (suFound || testKeys) LogLine("[RISK] مؤشرات Root/Test-Keys", LineSeverity.RISK) else LogLine("[SAFE] لا توجد مؤشرات Root أو Test-Keys", LineSeverity.SAFE),
+                  if (adb) LogLine("[RISK] ADB مفعل", LineSeverity.RISK) else LogLine("[SAFE] ADB متوقف", LineSeverity.SAFE),
+                  if (dev) LogLine("[RISK] خيارات المطور مفعلة", LineSeverity.RISK) else LogLine("[SAFE] خيارات المطور متوقفة", LineSeverity.SAFE),
+                  LogLine("[WARN] SELinux: ${readSelinuxStatus()}", LineSeverity.WARN)
               )
-              return out
           }
 
-          fun auditNetworkColored(context: Context, rawHost: String): List<LogLine> {
-              val host = rawHost.removePrefix("https://").removePrefix("http://").substringBefore("/")
+          fun deepNetwork(context: Context, raw: String): List<LogLine> {
+              val host = normalizeHost(raw)
               val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-              val net = cm.activeNetwork
-              val caps = net?.let { cm.getNetworkCapabilities(it) }
+              val caps = cm.activeNetwork?.let { cm.getNetworkCapabilities(it) }
               val type = when {
                   caps == null -> "Offline"
                   caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
                   caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "Mobile Data"
                   else -> "Connected"
               }
-              val localIps = try {
+              val interfacesInfo = try {
                   Collections.list(NetworkInterface.getNetworkInterfaces())
-                      .flatMap { Collections.list(it.inetAddresses) }
-                      .filter { !it.isLoopbackAddress && it.hostAddress?.contains(':') == false }
-                      .mapNotNull { it.hostAddress }
-              } catch (_: Exception) { emptyList() }
-
-              val dnsIps = try { InetAddress.getAllByName(host).mapNotNull { it.hostAddress } } catch (_: Exception) { emptyList() }
-              val openPorts = listOf(21, 22, 53, 80, 443, 8080, 8443).filter { p ->
-                  try { Socket().use { it.connect(InetSocketAddress(host, p), 1200) }; true } catch (_: Exception) { false }
-              }
+                      .filter { it.isUp && !it.isLoopback }
+                      .joinToString(" | ") { ni ->
+                          val ips = Collections.list(ni.inetAddresses).mapNotNull { it.hostAddress }.take(2).joinToString(",")
+                          "${ni.name}($ips)"
+                      }
+              } catch (_: Exception) { "N/A" }
 
               val out = mutableListOf<LogLine>()
-              out.add(if (caps == null) LogLine("[RISK] لا يوجد اتصال بالشبكة", LineSeverity.RISK) else LogLine("[SAFE] الشبكة متصلة ($type) | Local IP: ${localIps.joinToString(", ").ifEmpty { "N/A" }}", LineSeverity.SAFE))
-              out.add(if (dnsIps.isEmpty()) LogLine("[RISK] فشل حل DNS للنطاق $host", LineSeverity.RISK) else LogLine("[SAFE] DNS ($host): ${dnsIps.joinToString(", ")}", LineSeverity.SAFE))
-              val riskyPorts = openPorts.filter { it == 21 || it == 23 }
-              if (riskyPorts.isNotEmpty()) {
-                  out.add(LogLine("[RISK] منافذ غير مشفرة مفتوحة: ${riskyPorts.joinToString(", ")}", LineSeverity.RISK))
-              } else {
-                  out.add(LogLine("[SAFE] المنافذ المفتوحة: ${if (openPorts.isEmpty()) "None" else openPorts.joinToString(", ")}", LineSeverity.SAFE))
+              out.add(if (caps == null) LogLine("[RISK] لا يوجد اتصال بالشبكة", LineSeverity.RISK) else LogLine("[SAFE] الشبكة: $type | Interfaces: $interfacesInfo", LineSeverity.SAFE))
+              out.addAll(queryDohDns(host))
+              out.addAll(scanPortsExtended(host))
+              return out
+          }
+
+          fun queryDohDns(host: String): List<LogLine> {
+              val out = mutableListOf<LogLine>()
+              val endpoints = listOf(
+                  "Cloudflare" to "https://cloudflare-dns.com/dns-query?name=$host&type=A",
+                  "Google" to "https://dns.google/resolve?name=$host&type=A"
+              )
+              for ((name, url) in endpoints) {
+                  try {
+                      val req = Request.Builder()
+                          .url(url)
+                          .header("Accept", "application/dns-json")
+                          .build()
+                      httpClient.newCall(req).execute().use { resp ->
+                          if (!resp.isSuccessful) {
+                              out.add(LogLine("[WARN] DoH $name HTTP ${resp.code}", LineSeverity.WARN))
+                              return@use
+                          }
+                          val body = resp.body?.string().orEmpty()
+                          val json = JsonParser.parseString(body).asJsonObject
+                          val answers = json.getAsJsonArray("Answer")
+                          val ips = answers?.mapNotNull { el ->
+                              val obj = el.asJsonObject
+                              if (obj.get("type")?.asInt == 1) obj.get("data")?.asString else null
+                          }.orEmpty()
+                          if (ips.isNotEmpty()) {
+                              out.add(LogLine("[SAFE] DoH $name ($host): ${ips.distinct().joinToString(", ")}", LineSeverity.SAFE))
+                          } else {
+                              out.add(LogLine("[WARN] DoH $name: لا توجد سجلات A", LineSeverity.WARN))
+                          }
+                      }
+                  } catch (e: Exception) {
+                      out.add(LogLine("[RISK] DoH $name فشل: ${e.message}", LineSeverity.RISK))
+                  }
               }
               return out
           }
 
-          fun auditWebsiteColored(raw: String): List<LogLine> {
-              val trimmed = raw.trim()
-              val host = trimmed.removePrefix("https://").removePrefix("http://").substringBefore("/")
-              val urlStr = if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) trimmed else "https://$host"
+          fun scanPortsExtended(host: String): List<LogLine> {
+              val ports = listOf(21, 22, 23, 25, 53, 80, 110, 143, 443, 445, 3306, 3389, 5432, 8080, 8443)
+              val open = ports.filter { p ->
+                  try { Socket().use { it.connect(InetSocketAddress(host, p), 1300) }; true } catch (_: Exception) { false }
+              }
+              val cleartext = open.filter { it in setOf(21, 23, 25, 80, 110, 143) }
               val out = mutableListOf<LogLine>()
+              out.add(LogLine("[INFO] Ports ($host): ${if (open.isEmpty()) "None/Filtered" else open.joinToString(", ")}", LineSeverity.INFO))
+              if (cleartext.isNotEmpty()) {
+                  out.add(LogLine("[RISK] منافذ غير مشفرة مفتوحة: ${cleartext.joinToString(", ")}", LineSeverity.RISK))
+              }
+              return out
+          }
 
+          fun inspectTlsCert(host: String): List<LogLine> {
               return try {
-                  val start = System.currentTimeMillis()
-                  val conn = URL(urlStr).openConnection() as HttpURLConnection
-                  conn.connectTimeout = 6000
-                  conn.readTimeout = 6000
-                  conn.instanceFollowRedirects = false
-                  conn.requestMethod = "GET"
-                  val code = conn.responseCode
-                  val ms = System.currentTimeMillis() - start
-
-                  val server = conn.getHeaderField("Server") ?: "Unknown"
-                  val powered = conn.getHeaderField("X-Powered-By")
-                  val hsts = conn.getHeaderField("Strict-Transport-Security")
-                  val csp = conn.getHeaderField("Content-Security-Policy")
-                  val xfo = conn.getHeaderField("X-Frame-Options")
-                  val xcto = conn.getHeaderField("X-Content-Type-Options")
-                  val loc = conn.getHeaderField("Location")
-                  conn.disconnect()
-
-                  out.add(LogLine("[WEB] $urlStr | HTTP $code (${ms}ms) | Server: $server", LineSeverity.INFO))
-                  out.add(if (urlStr.startsWith("https://")) LogLine("[SAFE] HTTPS مفعل", LineSeverity.SAFE) else LogLine("[RISK] الموقع لا يستخدم HTTPS", LineSeverity.RISK))
-                  if (loc != null) out.add(LogLine("[WARN] Redirect -> $loc", LineSeverity.WARN))
-                  if (powered != null) out.add(LogLine("[RISK] كشف تقنية الخادم X-Powered-By: $powered", LineSeverity.RISK)) else out.add(LogLine("[SAFE] إخفاء X-Powered-By", LineSeverity.SAFE))
-
-                  val missing = mutableListOf<String>()
-                  if (hsts == null) missing.add("HSTS")
-                  if (csp == null) missing.add("CSP")
-                  if (xfo == null) missing.add("X-Frame-Options")
-                  if (xcto == null) missing.add("X-Content-Type-Options")
-
-                  if (missing.isEmpty()) {
-                      out.add(LogLine("[SAFE] جميع رؤوس الأمان الأساسية موجودة", LineSeverity.SAFE))
-                  } else {
-                      out.add(LogLine("[RISK] رؤوس أمان ناقصة: ${missing.joinToString(", ")}", LineSeverity.RISK))
+                  val factory = SSLSocketFactory.getDefault() as SSLSocketFactory
+                  (factory.createSocket(host, 443) as SSLSocket).use { socket ->
+                      socket.soTimeout = 5000
+                      socket.startHandshake()
+                      val cert = socket.session.peerCertificates.firstOrNull() as? X509Certificate
+                          ?: return listOf(LogLine("[RISK] لا توجد شهادة X509", LineSeverity.RISK))
+                      val daysLeft = (cert.notAfter.time - System.currentTimeMillis()) / (1000 * 60 * 60 * 24)
+                      val issuer = cert.issuerX500Principal.name.take(60)
+                      val out = mutableListOf<LogLine>()
+                      out.add(LogLine("[INFO] TLS Protocol: ${socket.session.protocol} | Cipher: ${socket.session.cipherSuite}", LineSeverity.INFO))
+                      out.add(LogLine("[INFO] Issuer: $issuer", LineSeverity.INFO))
+                      if (daysLeft < 0) {
+                          out.add(LogLine("[RISK] شهادة TLS منتهية منذ ${-daysLeft} يوم!", LineSeverity.RISK))
+                      } else if (daysLeft < 15) {
+                          out.add(LogLine("[WARN] شهادة TLS تنتهي خلال $daysLeft يوم", LineSeverity.WARN))
+                      } else {
+                          out.add(LogLine("[SAFE] شهادة TLS صالحة (متبقي $daysLeft يوم)", LineSeverity.SAFE))
+                      }
+                      out
                   }
-                  out
               } catch (e: Exception) {
-                  listOf(LogLine("[RISK] فشل فحص الموقع $urlStr: ${e.message}", LineSeverity.RISK))
+                  listOf(LogLine("[RISK] فشل فحص TLS لـ $host: ${e.message}", LineSeverity.RISK))
               }
           }
 
-          fun auditAppsColored(context: Context): List<LogLine> {
+          fun deepWebsite(raw: String): List<LogLine> {
+              val out = mutableListOf<LogLine>()
+              var currentUrl = normalizeUrl(raw)
+              val host = normalizeHost(currentUrl)
+              val chain = mutableListOf<String>()
+
+              var lastHeaders = emptyMap<String, String>()
+              var lastCode = -1
+
+              for (hop in 0..5) {
+                  try {
+                      val req = Request.Builder()
+                          .url(currentUrl)
+                          .header("User-Agent", "MiniTermAudit/1.4")
+                          .build()
+                      httpClient.newCall(req).execute().use { resp ->
+                          lastCode = resp.code
+                          lastHeaders = resp.headers.toMultimap().mapValues { it.value.joinToString("; ") }
+                          chain.add("$currentUrl -> $lastCode")
+                          val loc = resp.header("Location")
+                          if (lastCode in 300..399 && !loc.isNullOrBlank()) {
+                              currentUrl = if (loc.startsWith("http")) loc else "https://$host${if (loc.startsWith("/")) loc else "/$loc"}"
+                          } else {
+                              return@loop
+                          }
+                      }
+                  } catch (e: Exception) {
+                      out.add(LogLine("[RISK] فشل تتبع $currentUrl: ${e.message}", LineSeverity.RISK))
+                      break
+                  }
+              }
+
+              out.add(LogLine("[WEB] Chain: ${chain.joinToString(" | ")}", LineSeverity.INFO))
+              out.add(if (currentUrl.startsWith("https://")) LogLine("[SAFE] النهاية على HTTPS", LineSeverity.SAFE) else LogLine("[RISK] النهاية ليست HTTPS", LineSeverity.RISK))
+
+              val server = lastHeaders.entries.firstOrNull { it.key.equals("Server", true) }?.value ?: "Hidden"
+              val powered = lastHeaders.entries.firstOrNull { it.key.equals("X-Powered-By", true) }?.value
+              out.add(LogLine("[INFO] Server: $server | Code: $lastCode", LineSeverity.INFO))
+              if (powered != null) out.add(LogLine("[RISK] X-Powered-By مكشوف: $powered", LineSeverity.RISK)) else out.add(LogLine("[SAFE] إخفاء X-Powered-By", LineSeverity.SAFE))
+
+              val required = listOf("Strict-Transport-Security", "Content-Security-Policy", "X-Frame-Options", "X-Content-Type-Options", "Referrer-Policy")
+              val missing = required.filter { h -> lastHeaders.keys.none { it.equals(h, true) } }
+              if (missing.isEmpty()) out.add(LogLine("[SAFE] جميع رؤوس الأمان متوفرة", LineSeverity.SAFE))
+              else out.add(LogLine("[RISK] رؤوس ناقصة: ${missing.joinToString(", ")}", LineSeverity.RISK))
+
+              // فحص ملفات الاستكشاف الشائعة
+              for (path in listOf("/robots.txt", "/.well-known/security.txt", "/sitemap.xml")) {
+                  try {
+                      val r = Request.Builder().url("https://$host$path").build()
+                      httpClient.newCall(r).execute().use { resp ->
+                          val sev = if (path == "/.well-known/security.txt" && resp.code == 404) LineSeverity.WARN else LineSeverity.INFO
+                          out.add(LogLine("[PROBE] $path -> HTTP ${resp.code}", sev))
+                      }
+                  } catch (_: Exception) {}
+              }
+
+              out.addAll(inspectTlsCert(host))
+              return out
+          }
+
+          fun deepAppsSummary(context: Context): List<LogLine> {
               val pm = context.packageManager
               val apps = pm.getInstalledApplications(PackageManager.GET_META_DATA)
               val debuggable = mutableListOf<String>()
-              val exportedList = mutableListOf<String>()
+              val exportedServices = mutableListOf<String>()
+              val exportedProviders = mutableListOf<String>()
 
               for (app in apps) {
                   if ((app.flags and ApplicationInfo.FLAG_SYSTEM) != 0) continue
                   if ((app.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) debuggable.add(app.packageName)
                   try {
-                      val pkgInfo = pm.getPackageInfo(app.packageName, PackageManager.GET_ACTIVITIES)
-                      val expCount = pkgInfo.activities?.count { it.exported } ?: 0
-                      if (expCount > 0) exportedList.add("${app.packageName}($expCount)")
+                      val pkg = pm.getPackageInfo(
+                          app.packageName,
+                          PackageManager.GET_SERVICES or PackageManager.GET_PROVIDERS
+                      )
+                      val svc = pkg.services?.count { it.exported } ?: 0
+                      val prv = pkg.providers?.count { it.exported } ?: 0
+                      if (svc > 0) exportedServices.add("${app.packageName}($svc)")
+                      if (prv > 0) exportedProviders.add("${app.packageName}($prv)")
                   } catch (_: Exception) {}
               }
 
-              val out = mutableListOf<LogLine>()
-              if (debuggable.isEmpty()) {
-                  out.add(LogLine("[SAFE] لا توجد تطبيقات Debuggable (0)", LineSeverity.SAFE))
-              } else {
-                  out.add(LogLine("[RISK] تطبيقات Debuggable (${debuggable.size}): ${debuggable.joinToString(", ")}", LineSeverity.RISK))
-              }
-
-              if (exportedList.isEmpty()) {
-                  out.add(LogLine("[SAFE] لا توجد أنشطة مصدّرة Exported", LineSeverity.SAFE))
-              } else {
-                  out.add(LogLine("[WARN] Exported Activities (${exportedList.size}): ${exportedList.take(12).joinToString(", ")}", LineSeverity.WARN))
-              }
-              return out
+              return listOf(
+                  if (debuggable.isEmpty()) LogLine("[SAFE] Debuggable: 0", LineSeverity.SAFE)
+                  else LogLine("[RISK] Debuggable (${debuggable.size}): ${debuggable.joinToString(", ")}", LineSeverity.RISK),
+                  if (exportedProviders.isEmpty()) LogLine("[SAFE] Exported Providers: 0", LineSeverity.SAFE)
+                  else LogLine("[RISK] Exported Providers (${exportedProviders.size}): ${exportedProviders.take(8).joinToString(", ")}", LineSeverity.RISK),
+                  if (exportedServices.isEmpty()) LogLine("[SAFE] Exported Services: 0", LineSeverity.SAFE)
+                  else LogLine("[WARN] Exported Services (${exportedServices.size}): ${exportedServices.take(8).joinToString(", ")}", LineSeverity.WARN)
+              )
           }
 
-          fun inspectPermissionsColored(context: Context, pkg: String): List<LogLine> {
-              val info = context.packageManager.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS)
-              val perms = info.requestedPermissions?.toList().orEmpty()
-              if (perms.isEmpty()) return listOf(LogLine("[SAFE] $pkg لا يطلب صلاحيات إضافية.", LineSeverity.SAFE))
-              val dangerous = setOf(
+          fun deepApp(context: Context, pkgName: String): List<LogLine> {
+              val pm = context.packageManager
+              val appInfo = pm.getApplicationInfo(pkgName, 0)
+              val pkgInfo = pm.getPackageInfo(
+                  pkgName,
+                  PackageManager.GET_PERMISSIONS or PackageManager.GET_ACTIVITIES or PackageManager.GET_SERVICES or PackageManager.GET_PROVIDERS
+              )
+              val apkSizeMb = String.format(Locale.US, "%.2f", File(appInfo.sourceDir).length() / (1024.0 * 1024.0))
+              val debuggable = (appInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+              val expAct = pkgInfo.activities?.count { it.exported } ?: 0
+              val expSvc = pkgInfo.services?.count { it.exported } ?: 0
+              val expPrv = pkgInfo.providers?.count { it.exported } ?: 0
+
+              val dangerousPerms = setOf(
                   "android.permission.READ_SMS", "android.permission.SEND_SMS",
                   "android.permission.RECORD_AUDIO", "android.permission.CAMERA",
                   "android.permission.ACCESS_FINE_LOCATION", "android.permission.READ_CONTACTS",
                   "android.permission.QUERY_ALL_PACKAGES"
               )
-              return perms.map { p ->
-                  if (p in dangerous) LogLine("[RISK] $p", LineSeverity.RISK)
-                  else LogLine("[SAFE] $p", LineSeverity.SAFE)
+              val perms = pkgInfo.requestedPermissions?.toList().orEmpty()
+              val risky = perms.filter { it in dangerousPerms }
+
+              return buildList {
+                  add(LogLine("[APP] $pkgName | v${pkgInfo.versionName ?: "-"} | targetSdk ${appInfo.targetSdkVersion} | APK ${apkSizeMb}MB", LineSeverity.INFO))
+                  add(if (debuggable) LogLine("[RISK] Debuggable مفعل", LineSeverity.RISK) else LogLine("[SAFE] Debuggable متوقف", LineSeverity.SAFE))
+                  add(LogLine("[INFO] Exported -> Activities: $expAct | Services: $expSvc | Providers: $expPrv", if (expPrv > 0) LineSeverity.RISK else LineSeverity.WARN))
+                  if (risky.isEmpty()) add(LogLine("[SAFE] لا توجد صلاحيات حساسة معروفة", LineSeverity.SAFE))
+                  else add(LogLine("[RISK] صلاحيات حساسة: ${risky.joinToString(", ")}", LineSeverity.RISK))
               }
           }
 
@@ -641,15 +758,8 @@ jobs:
               return try {
                   val f = File("/sys/fs/selinux/enforce")
                   if (f.exists() && f.canRead()) {
-                      when (f.readText().trim()) {
-                          "1" -> "Enforcing"
-                          "0" -> "Permissive"
-                          else -> "Unknown"
-                      }
-                  } else {
-                      val out = runShell("getenforce").trim()
-                      if (out.contains("Permission denied", true) || out.contains("Couldn't", true)) "Restricted (Android 15)" else out
-                  }
+                      when (f.readText().trim()) { "1" -> "Enforcing"; "0" -> "Permissive"; else -> "Unknown" }
+                  } else "Restricted (Android 15)"
               } catch (_: Exception) { "Restricted" }
           }
 
@@ -657,7 +767,7 @@ jobs:
               val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
               val dir = File(context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS) ?: context.filesDir, "reports")
               dir.mkdirs()
-              val file = File(dir, "miniterm_cmd_$stamp.txt")
+              val file = File(dir, "miniterm_pro_$stamp.txt")
               file.writeText(history.joinToString("\n") { it.text })
               return LogLine("[SAFE] Saved: ${file.absolutePath}", LineSeverity.SAFE)
           }
@@ -705,12 +815,12 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add settings.gradle.kts gradle.properties build.gradle.kts gradle/ app/
           if ! git diff --cached --quiet; then
-            git commit -m "Update MiniTerm CMD v1.3 color-coded audit"
+            git commit -m "Upgrade to MiniTerm CMD Pro v1.4 deep audit"
             git push
           fi
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: MiniTerm-CMD-APK
+          name: MiniTerm-CMD-Pro-APK
           path: app/build/outputs/apk/release/*.apk
