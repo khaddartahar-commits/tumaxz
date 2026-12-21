@@ -207,7 +207,6 @@ jobs:
                   val input = rawInput.trim()
                   if (input.isEmpty()) return CmdResult(emptyList())
 
-                  // دعم تنفيذ عدة أوامر مفصولة بـ &&
                   if (input.contains("&&")) {
                       val all = mutableListOf<String>()
                       for (part in input.split("&&")) {
@@ -618,7 +617,6 @@ jobs:
                       }
                   }
 
-                  // شريط مفاتيح سريعة شبيه بـ Termux
                   CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                       Row(
                           modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).background(Color(0xFF161616)).padding(horizontal = 6.dp, vertical = 4.dp),
@@ -727,6 +725,24 @@ jobs:
         run: |
           mkdir -p dist_tumax
           cp tumax_project/app/build/outputs/apk/release/*.apk dist_tumax/tumax.apk
+
+      - name: Commit tumax project files to repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          rm -rf tumax
+          mkdir -p tumax
+          cp -r tumax_project/settings.gradle.kts \
+                tumax_project/gradle.properties \
+                tumax_project/build.gradle.kts \
+                tumax_project/gradle \
+                tumax_project/app \
+                tumax/
+          git add tumax/
+          if ! git diff --cached --quiet; then
+            git commit -m "Add standalone tumax Android project files"
+            git push
+          fi
 
       - name: Upload tumax APK artifact
         uses: actions/upload-artifact@v4
