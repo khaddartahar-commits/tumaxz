@@ -1731,8 +1731,6 @@ androidx.compose.foundation.BorderCache:
     public final androidx.compose.ui.graphics.ImageBitmap drawBorderCache-EMwLDEs(androidx.compose.ui.draw.CacheDrawScope,long,int,kotlin.jvm.functions.Function1)
 androidx.compose.foundation.BorderKt:
     public static synthetic androidx.compose.ui.Modifier border$default(androidx.compose.ui.Modifier,androidx.compose.foundation.BorderStroke,androidx.compose.ui.graphics.Shape,int,java.lang.Object)
-    public static final androidx.compose.ui.Modifier border-xT4_qwU(androidx.compose.ui.Modifier,float,long,androidx.compose.ui.graphics.Shape)
-    public static synthetic androidx.compose.ui.Modifier border-xT4_qwU$default(androidx.compose.ui.Modifier,float,long,androidx.compose.ui.graphics.Shape,int,java.lang.Object)
 androidx.compose.foundation.BorderModifierNodeElement:
     public static final int $stable
     public final float component1-D9Ej5fM()
@@ -2330,7 +2328,6 @@ androidx.compose.foundation.layout.Arrangement:
     public static synthetic void getEnd$annotations()
     public final androidx.compose.foundation.layout.Arrangement$HorizontalOrVertical getSpaceAround()
     public static synthetic void getSpaceAround$annotations()
-    public final androidx.compose.foundation.layout.Arrangement$HorizontalOrVertical getSpaceBetween()
     public static synthetic void getSpaceBetween$annotations()
     public final androidx.compose.foundation.layout.Arrangement$HorizontalOrVertical getSpaceEvenly()
     public static synthetic void getSpaceEvenly$annotations()
@@ -2352,10 +2349,7 @@ androidx.compose.foundation.layout.BoxChildDataNode:
     public synthetic bridge java.lang.Object modifyParentData(androidx.compose.ui.unit.Density,java.lang.Object)
     public final void setAlignment(androidx.compose.ui.Alignment)
     public final void setMatchParentSize(boolean)
-androidx.compose.foundation.layout.BoxKt$Box$$inlined$Layout$1
-androidx.compose.foundation.layout.BoxKt$Box$2
 androidx.compose.foundation.layout.BoxKt:
-    public static final void Box(androidx.compose.ui.Modifier,androidx.compose.runtime.Composer,int)
     public static final void Box(androidx.compose.ui.Modifier,androidx.compose.ui.Alignment,boolean,kotlin.jvm.functions.Function3,androidx.compose.runtime.Composer,int,int)
     public static final androidx.compose.ui.layout.MeasurePolicy getEmptyBoxMeasurePolicy()
 androidx.compose.foundation.layout.BoxMeasurePolicy:
@@ -2531,10 +2525,15 @@ androidx.compose.foundation.layout.PaddingElement:
     public final void setStart-0680j_4(float)
     public final void setTop-0680j_4(float)
 androidx.compose.foundation.layout.PaddingKt$absolutePadding$1
+androidx.compose.foundation.layout.PaddingKt$padding$1
+androidx.compose.foundation.layout.PaddingKt$padding$3
 androidx.compose.foundation.layout.PaddingKt:
     public static synthetic androidx.compose.foundation.layout.PaddingValues PaddingValues-a9UjIt4$default(float,float,float,float,int,java.lang.Object)
     public static final androidx.compose.ui.Modifier absolutePadding-qDBjuR0(androidx.compose.ui.Modifier,float,float,float,float)
     public static synthetic androidx.compose.ui.Modifier absolutePadding-qDBjuR0$default(androidx.compose.ui.Modifier,float,float,float,float,int,java.lang.Object)
+    public static final androidx.compose.ui.Modifier padding-3ABfNKs(androidx.compose.ui.Modifier,float)
+    public static final androidx.compose.ui.Modifier padding-qDBjuR0(androidx.compose.ui.Modifier,float,float,float,float)
+    public static synthetic androidx.compose.ui.Modifier padding-qDBjuR0$default(androidx.compose.ui.Modifier,float,float,float,float,int,java.lang.Object)
 androidx.compose.foundation.layout.PaddingNode:
     public synthetic void <init>(float,float,float,float,boolean,int,kotlin.jvm.internal.DefaultConstructorMarker)
     public final float getBottom-D9Ej5fM()
@@ -2619,7 +2618,6 @@ androidx.compose.foundation.layout.SizeKt$requiredSize-VpY3zN4$$inlined$debugIns
 androidx.compose.foundation.layout.SizeKt$requiredSizeIn-qDBjuR0$$inlined$debugInspectorInfo$1
 androidx.compose.foundation.layout.SizeKt$requiredWidth-3ABfNKs$$inlined$debugInspectorInfo$1
 androidx.compose.foundation.layout.SizeKt$requiredWidthIn-VpY3zN4$$inlined$debugInspectorInfo$1
-androidx.compose.foundation.layout.SizeKt$size-3ABfNKs$$inlined$debugInspectorInfo$1
 androidx.compose.foundation.layout.SizeKt$sizeIn-qDBjuR0$$inlined$debugInspectorInfo$1
 androidx.compose.foundation.layout.SizeKt$width-3ABfNKs$$inlined$debugInspectorInfo$1
 androidx.compose.foundation.layout.SizeKt$widthIn-VpY3zN4$$inlined$debugInspectorInfo$1
@@ -2637,7 +2635,6 @@ androidx.compose.foundation.layout.SizeKt:
     public static final androidx.compose.ui.Modifier requiredWidth-3ABfNKs(androidx.compose.ui.Modifier,float)
     public static final androidx.compose.ui.Modifier requiredWidthIn-VpY3zN4(androidx.compose.ui.Modifier,float,float)
     public static synthetic androidx.compose.ui.Modifier requiredWidthIn-VpY3zN4$default(androidx.compose.ui.Modifier,float,float,int,java.lang.Object)
-    public static final androidx.compose.ui.Modifier size-3ABfNKs(androidx.compose.ui.Modifier,float)
     public static final androidx.compose.ui.Modifier size-6HolHcs(androidx.compose.ui.Modifier,long)
     public static final androidx.compose.ui.Modifier sizeIn-qDBjuR0(androidx.compose.ui.Modifier,float,float,float,float)
     public static synthetic androidx.compose.ui.Modifier sizeIn-qDBjuR0$default(androidx.compose.ui.Modifier,float,float,float,float,int,java.lang.Object)
@@ -16180,9 +16177,19 @@ androidx.versionedparcelable.VersionedParcelStream
 androidx.versionedparcelable.VersionedParcelize
 com.google.common.util.concurrent.ListenableFuture:
     public abstract void addListener(java.lang.Runnable,java.util.concurrent.Executor)
+com.miniterm.app.LineSeverity:
+    public static kotlin.enums.EnumEntries getEntries()
+com.miniterm.app.LogLine:
+    public static final int $stable
+    public final java.lang.String component1()
+    public final com.miniterm.app.LineSeverity component2()
+    public final com.miniterm.app.LogLine copy(java.lang.String,com.miniterm.app.LineSeverity)
+    public static synthetic com.miniterm.app.LogLine copy$default(com.miniterm.app.LogLine,java.lang.String,com.miniterm.app.LineSeverity,int,java.lang.Object)
 com.miniterm.app.MainActivity:
     public static final int $stable
-com.miniterm.app.MainActivityKt$TerminalScreen$2$3$1$invoke$$inlined$items$default$2
+com.miniterm.app.MainActivityKt$CmdWindowScreen$2$4$1$invoke$$inlined$items$default$2
+com.miniterm.app.MainActivityKt:
+    private static final void CmdWindowScreen$lambda$5(androidx.compose.runtime.MutableState,java.lang.String)
 com.miniterm.app.R
 kotlin.ArrayIntrinsicsKt
 kotlin.BuilderInference
@@ -17427,6 +17434,7 @@ kotlin.collections.ArraysKt___ArraysKt:
     public static final java.lang.Appendable joinTo(float[],java.lang.Appendable,java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1)
     public static final java.lang.Appendable joinTo(int[],java.lang.Appendable,java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1)
     public static final java.lang.Appendable joinTo(long[],java.lang.Appendable,java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1)
+    public static final java.lang.Appendable joinTo(java.lang.Object[],java.lang.Appendable,java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1)
     public static final java.lang.Appendable joinTo(short[],java.lang.Appendable,java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1)
     public static final java.lang.Appendable joinTo(boolean[],java.lang.Appendable,java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1)
     public static synthetic java.lang.Appendable joinTo$default(byte[],java.lang.Appendable,java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1,int,java.lang.Object)
@@ -17444,6 +17452,7 @@ kotlin.collections.ArraysKt___ArraysKt:
     public static final java.lang.String joinToString(float[],java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1)
     public static final java.lang.String joinToString(int[],java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1)
     public static final java.lang.String joinToString(long[],java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1)
+    public static final java.lang.String joinToString(java.lang.Object[],java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1)
     public static final java.lang.String joinToString(short[],java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1)
     public static final java.lang.String joinToString(boolean[],java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1)
     public static synthetic java.lang.String joinToString$default(byte[],java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1,int,java.lang.Object)
@@ -17452,6 +17461,7 @@ kotlin.collections.ArraysKt___ArraysKt:
     public static synthetic java.lang.String joinToString$default(float[],java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1,int,java.lang.Object)
     public static synthetic java.lang.String joinToString$default(int[],java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1,int,java.lang.Object)
     public static synthetic java.lang.String joinToString$default(long[],java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1,int,java.lang.Object)
+    public static synthetic java.lang.String joinToString$default(java.lang.Object[],java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1,int,java.lang.Object)
     public static synthetic java.lang.String joinToString$default(short[],java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1,int,java.lang.Object)
     public static synthetic java.lang.String joinToString$default(boolean[],java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1,int,java.lang.Object)
     public static final byte last(byte[])
@@ -18333,7 +18343,6 @@ kotlin.collections.ArraysKt___ArraysKt:
     public static final java.util.Collection toCollection(float[],java.util.Collection)
     public static final java.util.Collection toCollection(int[],java.util.Collection)
     public static final java.util.Collection toCollection(long[],java.util.Collection)
-    public static final java.util.Collection toCollection(java.lang.Object[],java.util.Collection)
     public static final java.util.Collection toCollection(short[],java.util.Collection)
     public static final java.util.Collection toCollection(boolean[],java.util.Collection)
     public static final double[] toDoubleArray(java.lang.Double[])
@@ -18379,7 +18388,6 @@ kotlin.collections.ArraysKt___ArraysKt:
     public static final java.util.Set toSet(float[])
     public static final java.util.Set toSet(int[])
     public static final java.util.Set toSet(long[])
-    public static final java.util.Set toSet(java.lang.Object[])
     public static final java.util.Set toSet(short[])
     public static final java.util.Set toSet(boolean[])
     public static final short[] toShortArray(java.lang.Short[])
@@ -19015,7 +19023,6 @@ kotlin.collections.SetsKt__SetsKt:
     public static final varargs java.util.Set mutableSetOf(java.lang.Object[])
     private static final java.util.Set orEmpty(java.util.Set)
     private static final java.util.Set setOf()
-    public static final varargs java.util.Set setOf(java.lang.Object[])
     public static final java.util.Set setOfNotNull(java.lang.Object)
     public static final varargs java.util.Set setOfNotNull(java.lang.Object[])
 kotlin.collections.SetsKt___SetsKt:
@@ -24129,18 +24136,38 @@ androidx.compose.foundation.BackgroundNode:
     public final void setBrush()
     public static void setColor-8_81llA()
     public final void setShape(androidx.compose.ui.graphics.Shape)
-androidx.compose.foundation.BorderCache
-androidx.compose.foundation.BorderKt$drawContentWithoutBorder$1
-androidx.compose.foundation.BorderKt$drawRectBorder$1
-androidx.compose.foundation.BorderKt
+androidx.compose.foundation.BorderCache:
+    public final androidx.compose.ui.graphics.Path obtainPath()
+androidx.compose.foundation.BorderKt$drawContentWithoutBorder$1:
+    public final void invoke$6()
+androidx.compose.foundation.BorderKt$drawRectBorder$1:
+    public final void invoke$6()
+androidx.compose.foundation.BorderKt:
+    public static final androidx.compose.ui.Modifier border-ziNgDLE(androidx.compose.ui.Modifier,float,androidx.compose.ui.graphics.SolidColor,androidx.compose.ui.graphics.Shape)
 androidx.compose.foundation.BorderModifierNode$drawGenericBorder$1
 androidx.compose.foundation.BorderModifierNode$drawGenericBorder$3
-androidx.compose.foundation.BorderModifierNode$drawRoundRectBorder$1
-androidx.compose.foundation.BorderModifierNode$drawRoundRectBorder$2
+androidx.compose.foundation.BorderModifierNode$drawRoundRectBorder$1:
+    public final void invoke$6()
+androidx.compose.foundation.BorderModifierNode$drawRoundRectBorder$2:
+    public final void invoke$6()
 androidx.compose.foundation.BorderModifierNode$drawWithCacheModifierNode$1$$InternalSyntheticThrowCCEIfNotNull$70$f4e407ebce514dfe70d096228147e715ee8be0ddfcb1b61e544d5109c1429ac7$0
-androidx.compose.foundation.BorderModifierNode$drawWithCacheModifierNode$1
-androidx.compose.foundation.BorderModifierNode
-androidx.compose.foundation.BorderModifierNodeElement
+androidx.compose.foundation.BorderModifierNode$drawWithCacheModifierNode$1:
+    public final androidx.compose.ui.draw.DrawResult invoke()
+androidx.compose.foundation.BorderModifierNode:
+    public static final int $stable
+    static void <clinit>()
+    public static androidx.compose.ui.draw.DrawResult drawGenericBorder()
+    public static androidx.compose.ui.draw.DrawResult drawRoundRectBorder-JqoCqck()
+    public static androidx.compose.ui.graphics.Brush getBrush()
+    public final androidx.compose.ui.graphics.Shape getShape()
+    public static float getWidth-D9Ej5fM()
+    public final void setBrush()
+    public final void setShape(androidx.compose.ui.graphics.Shape)
+    public static void setWidth-0680j_4()
+androidx.compose.foundation.BorderModifierNodeElement:
+    static void <clinit>()
+    public static androidx.compose.foundation.BorderModifierNode create()
+    public static void update$1()
 androidx.compose.foundation.BorderStroke
 androidx.compose.foundation.CanvasKt$Canvas$1:
     public final void invoke$7()
@@ -24757,20 +24784,21 @@ androidx.compose.foundation.layout.Arrangement:
     public static final androidx.compose.foundation.layout.Arrangement$Horizontal End
     public static final androidx.compose.foundation.layout.Arrangement INSTANCE
     public static final androidx.compose.foundation.layout.Arrangement$HorizontalOrVertical SpaceAround
-    public static final androidx.compose.foundation.layout.Arrangement$HorizontalOrVertical SpaceBetween
     public static final androidx.compose.foundation.layout.Arrangement$HorizontalOrVertical SpaceEvenly
     public static androidx.compose.foundation.layout.Arrangement$Vertical getBottom()
     public static androidx.compose.foundation.layout.Arrangement$HorizontalOrVertical getCenter()
+    public static androidx.compose.foundation.layout.Arrangement$HorizontalOrVertical getSpaceBetween()
     public static androidx.compose.foundation.layout.Arrangement$Horizontal getStart()
     public static androidx.compose.foundation.layout.Arrangement$Vertical getTop()
     public static androidx.compose.foundation.layout.Arrangement$SpacedAligned spacedBy-0680j_4(float)
 androidx.compose.foundation.layout.BoxChildDataNode
 androidx.compose.foundation.layout.BoxKt$$InternalSyntheticThrowCCEIfNotNull$72$bc162e963c11a9510c1f49b454dd52b65aaadab24929c647d8614f4e0b789413$0
-androidx.compose.foundation.layout.BoxKt$EmptyBoxMeasurePolicy$1$1
-androidx.compose.foundation.layout.BoxKt$EmptyBoxMeasurePolicy$1
+androidx.compose.foundation.layout.BoxKt$Box$2:
+    public final void invoke$7()
+androidx.compose.foundation.layout.BoxKt$EmptyBoxMeasurePolicy$1$1:
+    public final void invoke$5()
 androidx.compose.foundation.layout.BoxKt:
     public static final androidx.compose.foundation.layout.BoxMeasurePolicy DefaultBoxMeasurePolicy
-    public static final androidx.compose.ui.layout.MeasurePolicy EmptyBoxMeasurePolicy
     public static final boolean access$getMatchesParentSize()
     public static final void access$placeInBox(androidx.compose.ui.layout.Placeable$PlacementScope,androidx.compose.ui.layout.Placeable,androidx.compose.ui.layout.Measurable,androidx.compose.ui.unit.LayoutDirection,int,int,androidx.compose.ui.Alignment)
     public static final void getBoxChildDataNode()
@@ -24878,15 +24906,10 @@ androidx.compose.foundation.layout.LayoutWeightNode:
     public static void setWeight()
 androidx.compose.foundation.layout.PaddingElement:
     public final kotlin.jvm.functions.Function1 inspectorInfo
-    public boolean rtlAware
     public static androidx.compose.foundation.layout.PaddingNode create()
     public static void update$11()
-androidx.compose.foundation.layout.PaddingKt$padding$1$$InternalSyntheticThrowCCEIfNotNull$17$52b3a3dc38d06134a61f994b47873a62c3611266d19e0858979e57e05c6d3390$0
-androidx.compose.foundation.layout.PaddingKt$padding$1
 androidx.compose.foundation.layout.PaddingKt$padding$2$$InternalSyntheticThrowCCEIfNotNull$17$e77628e9ac1b17ada35fcbc34ea214dee13e552c0e80b5eff2b12aea565f5ead$0
 androidx.compose.foundation.layout.PaddingKt$padding$2
-androidx.compose.foundation.layout.PaddingKt$padding$3$$InternalSyntheticThrowCCEIfNotNull$17$b157ae33e36509af91c4c956a6f8eeccd4516b01a6e3f2352c1ce6c44389472c$0
-androidx.compose.foundation.layout.PaddingKt$padding$3
 androidx.compose.foundation.layout.PaddingKt$padding$4$$InternalSyntheticThrowCCEIfNotNull$13$851ae7df33f045212669633b417a9d13223f826f3360faa5f2b6323337452c9b$0
 androidx.compose.foundation.layout.PaddingKt$padding$4
 androidx.compose.foundation.layout.PaddingKt:
@@ -24970,6 +24993,8 @@ androidx.compose.foundation.layout.SizeKt$height-3ABfNKs$$inlined$debugInspector
 androidx.compose.foundation.layout.SizeKt$height-3ABfNKs$$inlined$debugInspectorInfo$1
 androidx.compose.foundation.layout.SizeKt$heightIn-VpY3zN4$$inlined$debugInspectorInfo$1$$InternalSyntheticThrowCCEIfNotNull$17$b1c92f97d497987e7a99e16d4c7151372680b48b7adaa5be042d59aa23b882ec$0
 androidx.compose.foundation.layout.SizeKt$heightIn-VpY3zN4$$inlined$debugInspectorInfo$1
+androidx.compose.foundation.layout.SizeKt$size-3ABfNKs$$inlined$debugInspectorInfo$1$$InternalSyntheticThrowCCEIfNotNull$17$12a7398f5081b80c46022293afd5ddf623a19e58cd04e8f5c4b208a3c1c09e4f$0
+androidx.compose.foundation.layout.SizeKt$size-3ABfNKs$$inlined$debugInspectorInfo$1
 androidx.compose.foundation.layout.SizeKt$size-VpY3zN4$$inlined$debugInspectorInfo$1$$InternalSyntheticThrowCCEIfNotNull$17$a0decbb6af98a0bf47489289538b1bc2ebaa93fe960ec4ae38fc6985531be05c$0
 androidx.compose.foundation.layout.SizeKt$size-VpY3zN4$$inlined$debugInspectorInfo$1
 androidx.compose.foundation.layout.SizeKt:
@@ -26543,7 +26568,6 @@ androidx.compose.material3.ButtonDefaults:
     public static final androidx.compose.foundation.layout.PaddingValues TextButtonWithIconContentPadding
     public static final float TextButtonWithIconHorizontalEndPadding
     public static androidx.compose.material3.ButtonColors buttonColors()
-    public static androidx.compose.material3.ButtonColors buttonColors-ro_MJ88()
     public static androidx.compose.material3.ButtonElevation buttonElevation-R_JCAzs()
     public static androidx.compose.foundation.layout.PaddingValues getContentPadding()
     public static androidx.compose.material3.ButtonColors getDefaultTextButtonColors$material3_release()
@@ -28693,7 +28717,8 @@ androidx.compose.ui.draganddrop.DragAndDropTarget
 androidx.compose.ui.draganddrop.DragAndDropTransferData
 androidx.compose.ui.draganddrop.DragAndDrop_androidKt
 androidx.compose.ui.draw.AlphaKt
-androidx.compose.ui.draw.CacheDrawModifierNode
+androidx.compose.ui.draw.CacheDrawModifierNode:
+    public abstract void invalidateDrawCache()
 androidx.compose.ui.draw.CacheDrawModifierNodeImpl$getOrBuildCachedDrawBlock$1$1:
     public final void invoke()
 androidx.compose.ui.draw.CacheDrawModifierNodeImpl:
@@ -29538,8 +29563,6 @@ androidx.compose.ui.graphics.drawscope.DrawScope:
     public abstract void drawPath-GBMwjPU(androidx.compose.ui.graphics.AndroidPath,androidx.compose.ui.graphics.Brush,float,androidx.compose.ui.graphics.drawscope.DrawStyle,androidx.compose.ui.graphics.BlendModeColorFilter,int)
     public static synthetic void drawPath-GBMwjPU$default(androidx.compose.ui.graphics.drawscope.DrawScope,androidx.compose.ui.graphics.AndroidPath,androidx.compose.ui.graphics.Brush)
     public abstract void drawPath-LG529CI(androidx.compose.ui.graphics.AndroidPath,long,float,androidx.compose.ui.graphics.drawscope.DrawStyle,androidx.compose.ui.graphics.BlendModeColorFilter,int)
-    public abstract void drawRoundRect-ZuiqVtQ(androidx.compose.ui.graphics.Brush,long,long,long,float,androidx.compose.ui.graphics.drawscope.DrawStyle,androidx.compose.ui.graphics.BlendModeColorFilter,int)
-    public static void drawRoundRect-ZuiqVtQ$default(androidx.compose.ui.graphics.drawscope.DrawScope,androidx.compose.ui.graphics.Brush,long,long,long,androidx.compose.ui.graphics.drawscope.DrawStyle,int)
     public abstract void drawRoundRect-u-Aw5IA(long,long,long,long,androidx.compose.ui.graphics.drawscope.DrawStyle,float,androidx.compose.ui.graphics.BlendModeColorFilter,int)
 androidx.compose.ui.graphics.drawscope.DrawTransform
 androidx.compose.ui.graphics.drawscope.EmptyCanvas:
@@ -29549,22 +29572,14 @@ androidx.compose.ui.graphics.drawscope.Stroke:
     public static final androidx.compose.ui.graphics.drawscope.Stroke$Companion Companion
     public static final int DefaultCap
     public static final int DefaultJoin
-    public final int cap
-    public final int join
-    public final float miter
     public final androidx.compose.ui.graphics.AndroidPathEffect pathEffect
-    public final float width
     static void <clinit>()
-    public void <init>(float)
     public static final synthetic int access$getDefaultCap$cp()
-    public final boolean equals(java.lang.Object)
     public static int getCap-KaPHkGw()
     public static int getJoin-LxFBmk8()
     public static float getMiter()
     public static void getPathEffect()
     public static float getWidth()
-    public final int hashCode()
-    public final java.lang.String toString()
 androidx.compose.ui.hapticfeedback.HapticFeedback:
     public abstract void performHapticFeedback-CdsT49E()
 androidx.compose.ui.hapticfeedback.HapticFeedbackType$Companion
@@ -32707,7 +32722,6 @@ androidx.compose.ui.text.font.FontVariation$Settings
 androidx.compose.ui.text.font.FontWeight$Companion
 androidx.compose.ui.text.font.FontWeight:
     public static final androidx.compose.ui.text.font.FontWeight Black
-    public static final androidx.compose.ui.text.font.FontWeight Bold
     public static final androidx.compose.ui.text.font.FontWeight$Companion Companion
     public static final androidx.compose.ui.text.font.FontWeight ExtraBold
     public static final androidx.compose.ui.text.font.FontWeight ExtraLight
@@ -34381,73 +34395,78 @@ com.miniterm.app.ComposableSingletons$MainActivityKt$lambda-1$1:
     public final void invoke$7()
 com.miniterm.app.ComposableSingletons$MainActivityKt$lambda-2$1:
     public final void invoke$58()
+com.miniterm.app.ComposableSingletons$MainActivityKt$lambda-3$1:
+    public final void invoke$58()
 com.miniterm.app.ComposableSingletons$MainActivityKt:
     public static final com.miniterm.app.ComposableSingletons$MainActivityKt INSTANCE
     public static kotlin.jvm.functions.Function2 getLambda-1$app_release()
     public static kotlin.jvm.functions.Function3 getLambda-2$app_release()
+    public static kotlin.jvm.functions.Function3 getLambda-3$app_release()
+com.miniterm.app.LineSeverity:
+    public static final synthetic kotlin.enums.EnumEntries $ENTRIES
+com.miniterm.app.LogLine:
+    static void <clinit>()
+    public static com.miniterm.app.LineSeverity getSeverity()
+    public static java.lang.String getText()
 com.miniterm.app.MainActivity:
     static void <clinit>()
-com.miniterm.app.MainActivityKt$AuditChip$1:
+com.miniterm.app.MainActivityKt$CmdChip$1:
     public final void invoke$58()
-com.miniterm.app.MainActivityKt$AuditChip$2:
+com.miniterm.app.MainActivityKt$CmdChip$2:
     public final void invoke$7()
-com.miniterm.app.MainActivityKt$TerminalScreen$1$1:
+com.miniterm.app.MainActivityKt$CmdWindowScreen$1$1:
     public final java.lang.Object invoke$2()
-com.miniterm.app.MainActivityKt$TerminalScreen$2$1$10:
-    public final void invoke()
-com.miniterm.app.MainActivityKt$TerminalScreen$2$1$11:
-    public final void invoke()
-com.miniterm.app.MainActivityKt$TerminalScreen$2$1$1:
-    public final void invoke()
-com.miniterm.app.MainActivityKt$TerminalScreen$2$1$2:
-    public final void invoke()
-com.miniterm.app.MainActivityKt$TerminalScreen$2$1$3:
-    public final void invoke()
-com.miniterm.app.MainActivityKt$TerminalScreen$2$1$4:
-    public final void invoke()
-com.miniterm.app.MainActivityKt$TerminalScreen$2$1$5:
-    public final void invoke()
-com.miniterm.app.MainActivityKt$TerminalScreen$2$1$6:
-    public final void invoke()
-com.miniterm.app.MainActivityKt$TerminalScreen$2$1$7:
-    public final void invoke()
-com.miniterm.app.MainActivityKt$TerminalScreen$2$1$8:
-    public final void invoke()
-com.miniterm.app.MainActivityKt$TerminalScreen$2$1$9:
-    public final void invoke()
-com.miniterm.app.MainActivityKt$TerminalScreen$2$2$1$1:
+com.miniterm.app.MainActivityKt$CmdWindowScreen$2$2$1$1$1:
     public final void invoke$59()
-com.miniterm.app.MainActivityKt$TerminalScreen$2$2$2$1:
-    public final void invoke$59()
-com.miniterm.app.MainActivityKt$TerminalScreen$2$3$1$invoke$$inlined$items$default$1
-com.miniterm.app.MainActivityKt$TerminalScreen$2$3$1$invoke$$inlined$items$default$3:
+com.miniterm.app.MainActivityKt$CmdWindowScreen$2$2$1$2:
+    public final void invoke()
+com.miniterm.app.MainActivityKt$CmdWindowScreen$2$2$1:
+    public final synthetic androidx.compose.foundation.layout.RowScope $this_Row
+    public final void invoke$7()
+com.miniterm.app.MainActivityKt$CmdWindowScreen$2$3$1:
+    public final void invoke()
+com.miniterm.app.MainActivityKt$CmdWindowScreen$2$3$2:
+    public final void invoke()
+com.miniterm.app.MainActivityKt$CmdWindowScreen$2$3$3:
+    public final void invoke()
+com.miniterm.app.MainActivityKt$CmdWindowScreen$2$3$4:
+    public final void invoke()
+com.miniterm.app.MainActivityKt$CmdWindowScreen$2$3$5:
+    public final void invoke()
+com.miniterm.app.MainActivityKt$CmdWindowScreen$2$3$6:
+    public final void invoke()
+com.miniterm.app.MainActivityKt$CmdWindowScreen$2$3$7$1:
+    public final java.lang.CharSequence invoke$3()
+com.miniterm.app.MainActivityKt$CmdWindowScreen$2$3$7:
+    public final void invoke()
+com.miniterm.app.MainActivityKt$CmdWindowScreen$2$3$8:
+    public final void invoke()
+com.miniterm.app.MainActivityKt$CmdWindowScreen$2$4$1$WhenMappings
+com.miniterm.app.MainActivityKt$CmdWindowScreen$2$4$1$invoke$$inlined$items$default$1
+com.miniterm.app.MainActivityKt$CmdWindowScreen$2$4$1$invoke$$inlined$items$default$3:
     public final synthetic kotlin.jvm.functions.Function1 $contentType
     public static java.lang.Object invoke$31()
-com.miniterm.app.MainActivityKt$TerminalScreen$2$3$1$invoke$$inlined$items$default$4:
+com.miniterm.app.MainActivityKt$CmdWindowScreen$2$4$1$invoke$$inlined$items$default$4:
     public static void invoke$60()
-com.miniterm.app.MainActivityKt$TerminalScreen$2$3$1:
+com.miniterm.app.MainActivityKt$CmdWindowScreen$2$4$1:
     public static void invoke$61()
-com.miniterm.app.MainActivityKt$TerminalScreen$2$4$1$1:
+com.miniterm.app.MainActivityKt$CmdWindowScreen$2$5$1$1:
     public static void invoke$62()
-com.miniterm.app.MainActivityKt$TerminalScreen$2$4$1$2$1:
+com.miniterm.app.MainActivityKt$CmdWindowScreen$2$5$1$2$1:
     public final void invoke$59()
-com.miniterm.app.MainActivityKt$TerminalScreen$2$4$1$3:
+com.miniterm.app.MainActivityKt$CmdWindowScreen$2$5$1$3:
     public final void invoke()
-com.miniterm.app.MainActivityKt$TerminalScreen$2$4:
+com.miniterm.app.MainActivityKt$CmdWindowScreen$2$5:
     public final void invoke$7()
-com.miniterm.app.MainActivityKt$TerminalScreen$3:
+com.miniterm.app.MainActivityKt$CmdWindowScreen$3:
     public final void invoke$7()
-com.miniterm.app.MainActivityKt$TerminalScreen$runCommand$1:
+com.miniterm.app.MainActivityKt$CmdWindowScreen$runCommand$1:
     public final java.lang.Object invoke$2()
-com.miniterm.app.MainActivityKt$executeMiniCommand$2:
+com.miniterm.app.MainActivityKt$executeCmd$2:
     public int label
     public final java.lang.Object invoke$2()
-com.miniterm.app.MainActivityKt$inspectPermissions$1:
-    public static java.lang.CharSequence invoke$3()
-com.miniterm.app.MainActivityKt$resolveDns$1:
-    public static java.lang.CharSequence invoke$4()
-com.miniterm.app.MainActivityKt$scanApps$1:
-    public static java.lang.CharSequence invoke$5()
+com.miniterm.app.MainActivityKt$saveReport$1:
+    public final java.lang.CharSequence invoke$3()
 kotlin.ExceptionsKt__ExceptionsKt
 kotlin.LazyKt
 kotlin.LazyKt__LazyJVMKt$WhenMappings
@@ -34497,7 +34516,7 @@ kotlin.collections.AbstractList:
     public java.util.List subList(int,int)
 kotlin.collections.AbstractMap$Companion
 kotlin.collections.AbstractMap$toString$1:
-    public static java.lang.CharSequence invoke$6()
+    public static java.lang.CharSequence invoke$4()
 kotlin.collections.AbstractMap:
     public static final kotlin.collections.AbstractMap$Companion Companion
     static void <clinit>()
@@ -34544,6 +34563,7 @@ kotlin.collections.ArraysKt___ArraysJvmKt:
 kotlin.collections.ArraysKt___ArraysKt
 kotlin.collections.ArraysUtilJVM
 kotlin.collections.CollectionsKt:
+    public static java.lang.Object first(java.lang.Iterable)
     public static final java.util.List toMutableList(java.lang.Iterable)
 kotlin.collections.CollectionsKt__CollectionsJVMKt:
     public static void terminateCollectionToArray(int,java.lang.Object[])
@@ -34803,11 +34823,14 @@ kotlin.text.DelimitedRangesSequence$iterator$1:
 kotlin.text.StringsKt
 kotlin.text.StringsKt__IndentKt$getIndentFunction$1
 kotlin.text.StringsKt__IndentKt$getIndentFunction$2
+kotlin.text.StringsKt__StringsJVMKt:
+    public static boolean startsWith(java.lang.String,java.lang.String,boolean)
 kotlin.text.StringsKt__StringsKt$rangesDelimitedBy$2:
     public static kotlin.Pair invoke()
 kotlin.text.StringsKt__StringsKt$splitToSequence$1:
     public static java.lang.String invoke$5()
 kotlin.text.StringsKt__StringsKt:
+    public static boolean contains$default(java.lang.CharSequence,char)
     public static synthetic int indexOf$StringsKt__StringsKt$default(java.lang.CharSequence,java.lang.CharSequence,int,int,boolean)
     public static int lastIndexOf$default(java.lang.String,java.lang.String,int)
     public static final void requireNonNegativeLimit(int)
