@@ -91,7 +91,7 @@ MERGED from [androidx.startup:startup-runtime:1.1.1] /home/runner/.gradle/caches
 	android:supportsRtl
 		ADDED from /home/runner/work/tumaxz/tumaxz/app/src/main/AndroidManifest.xml:15:9-35
 	android:label
-		ADDED from /home/runner/work/tumaxz/tumaxz/app/src/main/AndroidManifest.xml:14:9-37
+		ADDED from /home/runner/work/tumaxz/tumaxz/app/src/main/AndroidManifest.xml:14:9-41
 	android:allowBackup
 		ADDED from /home/runner/work/tumaxz/tumaxz/app/src/main/AndroidManifest.xml:13:9-35
 	android:theme

@@ -1,2 +1,3 @@
 -keep class org.mozilla.javascript.** { *; }
 -dontwarn org.mozilla.javascript.**
+-dontwarn okhttp3.**

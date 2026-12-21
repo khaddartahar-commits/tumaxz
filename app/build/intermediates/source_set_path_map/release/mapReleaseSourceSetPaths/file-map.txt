@@ -37,7 +37,6 @@ com.miniterm.app-pngs-35 /home/runner/work/tumaxz/tumaxz/app/build/generated/res
 com.miniterm.app-resValues-36 /home/runner/work/tumaxz/tumaxz/app/build/generated/res/resValues/release
 com.miniterm.app-packageReleaseResources-37 /home/runner/work/tumaxz/tumaxz/app/build/intermediates/incremental/release/packageReleaseResources/merged.dir
 com.miniterm.app-packageReleaseResources-38 /home/runner/work/tumaxz/tumaxz/app/build/intermediates/incremental/release/packageReleaseResources/stripped.dir
-com.miniterm.app-merged-not-compiled-resources-39 /home/runner/work/tumaxz/tumaxz/app/build/intermediates/merged-not-compiled-resources/release
-com.miniterm.app-release-40 /home/runner/work/tumaxz/tumaxz/app/build/intermediates/merged_res/release/mergeReleaseResources
-com.miniterm.app-main-41 /home/runner/work/tumaxz/tumaxz/app/src/main/res
-com.miniterm.app-release-42 /home/runner/work/tumaxz/tumaxz/app/src/release/res
+com.miniterm.app-release-39 /home/runner/work/tumaxz/tumaxz/app/build/intermediates/merged_res/release/mergeReleaseResources
+com.miniterm.app-main-40 /home/runner/work/tumaxz/tumaxz/app/src/main/res
+com.miniterm.app-release-41 /home/runner/work/tumaxz/tumaxz/app/src/release/res
