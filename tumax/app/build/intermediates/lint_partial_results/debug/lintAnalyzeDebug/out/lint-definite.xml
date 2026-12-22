@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<incidents format="6" by="lint 8.5.2" type="incidents">
+
+    <incident
+        id="AutoboxingStateCreation"
+        severity="informational"
+        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`">
+        <fix-replace
+            description="Replace with mutableIntStateOf"
+            replacement="androidx.compose.runtime.mutableIntStateOf"
+            shortenNames="true"
+            priority="0">
+            <range
+                file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/tumax/term/MainActivity.kt"
+                startOffset="2324"
+                endOffset="2338"/>
+        </fix-replace>
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/tumax/term/MainActivity.kt"
+            line="59"
+            column="36"
+            startOffset="2324"
+            endLine="59"
+            endColumn="50"
+            endOffset="2338"/>
+    </incident>
+
+    <incident
+        id="DefaultLocale"
+        severity="warning"
+        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/com/tumax/term/ShellSession.kt"
+            line="414"
+            column="27"
+            startOffset="18135"
+            endLine="414"
+            endColumn="71"
+            endOffset="18179"/>
+    </incident>
+
+    <incident
+        id="OldTargetApi"
+        severity="warning"
+        message="Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the `android.os.Build.VERSION_CODES` javadoc for details.">
+        <fix-replace
+            description="Update targetSdkVersion to 36"
+            oldString="34"
+            replacement="36"
+            priority="0"/>
+        <location
+            file="${:app*projectDir}/build.gradle.kts"
+            line="13"
+            column="9"
+            startOffset="239"
+            endLine="13"
+            endColumn="23"
+            endOffset="253"/>
+    </incident>
+
+    <incident
+        id="GradleDependency"
+        severity="warning"
+        message="A newer version of androidx.core:core-ktx than 1.13.1 is available: 1.20.0">
+        <fix-replace
+            description="Change to 1.20.0"
+            family="Update versions"
+            oldString="1.13.1"
+            replacement="1.20.0"
+            priority="0"/>
+        <location
+            file="${:app*projectDir}/build.gradle.kts"
+            line="49"
+            column="20"
+            startOffset="1004"
+            endLine="49"
+            endColumn="51"
+            endOffset="1035"/>
+    </incident>
+
+    <incident
+        id="GradleDependency"
+        severity="warning"
+        message="A newer version of androidx.lifecycle:lifecycle-runtime-ktx than 2.8.4 is available: 2.11.1">
+        <fix-replace
+            description="Change to 2.11.1"
+            family="Update versions"
+            oldString="2.8.4"
+            replacement="2.11.1"
+            priority="0"/>
+        <location
+            file="${:app*projectDir}/build.gradle.kts"
+            line="50"
+            column="20"
+            startOffset="1056"
+            endLine="50"
+            endColumn="68"
+            endOffset="1104"/>
+    </incident>
+
+    <incident
+        id="GradleDependency"
+        severity="warning"
+        message="A newer version of androidx.activity:activity-compose than 1.9.1 is available: 1.13.1">
+        <fix-replace
+            description="Change to 1.13.1"
+            family="Update versions"
+            oldString="1.9.1"
+            replacement="1.13.1"
+            priority="0"/>
+        <location
+            file="${:app*projectDir}/build.gradle.kts"
+            line="51"
+            column="20"
+            startOffset="1125"
+            endLine="51"
+            endColumn="62"
+            endOffset="1167"/>
+    </incident>
+
+    <incident
+        id="GradleDependency"
+        severity="warning"
+        message="A newer version of androidx.compose:compose-bom than 2024.06.00 is available: 2026.12.00">
+        <fix-replace
+            description="Change to 2026.12.00"
+            family="Update versions"
+            oldString="2024.06.00"
+            replacement="2026.12.00"
+            priority="0"/>
+        <location
+            file="${:app*projectDir}/build.gradle.kts"
+            line="52"
+            column="20"
+            startOffset="1188"
+            endLine="52"
+            endColumn="71"
+            endOffset="1239"/>
+    </incident>
+
+</incidents>
