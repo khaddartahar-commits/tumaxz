@@ -24,11 +24,26 @@ jobs:
           distribution: 'temurin'
           cache: 'gradle'
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
-
-      - name: Run Spotless / Lint auto-fix (if configured)
+      - name: Locate or generate Gradle Wrapper
         run: |
+          GRADLEW_PATH=$(find . -maxdepth 3 -name "gradlew" -type f | head -n 1)
+          if [ -n "$GRADLEW_PATH" ]; then
+            GRADLE_DIR=$(dirname "$GRADLEW_PATH")
+            chmod +x "$GRADLEW_PATH"
+            echo "GRADLE_DIR=$GRADLE_DIR" >> "$GITHUB_ENV"
+          else
+            echo "gradlew not found, checking for settings.gradle(.kts)..."
+            SETTINGS_FILE=$(find . -maxdepth 3 \( -name "settings.gradle.kts" -o -name "settings.gradle" \) -type f | head -n 1)
+            GRADLE_DIR=$(dirname "${SETTINGS_FILE:-.}")
+            echo "GRADLE_DIR=$GRADLE_DIR" >> "$GITHUB_ENV"
+            sudo apt-get update -qq && sudo apt-get install -y -qq gradle
+            (cd "$GRADLE_DIR" && gradle wrapper --gradle-version 8.7 --distribution-type bin)
+            chmod +x "$GRADLE_DIR/gradlew"
+          fi
+
+      - name: Run Spotless / Lint auto-fix
+        run: |
+          cd "$GRADLE_DIR"
           ./gradlew spotlessApply || true
           ./gradlew lintFix || true
 
